@@ -1,0 +1,25 @@
+# Secrets — never commit API keys
+.env
+.env.*
+!.env.example
+
+# AgentRisk task data (obtain separately; do not commit)
+data/*
+!data/README.md
+starting-kit/
+
+# Local outputs, caches, models, submission zips
+out/
+__pycache__/
+*.py[cod]
+*.joblib
+*.zip
+*.jsonl
+
+# Virtual environments and editor junk
+.venv/
+venv/
+.python-version
+.DS_Store
+.idea/
+.vscode/

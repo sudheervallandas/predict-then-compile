@@ -1,0 +1,282 @@
+"""Deterministic Subtask 3 policy compiler (Predict-then-Compile).
+
+Maps ``(risk_severity, risk_domains, risk_drivers, speech_act)`` to one of the
+five CodaBench intervention labels. Rules are loaded from a YAML (or JSON)
+config so official January 2027 policies can be swapped in without retraining
+the Subtask 1 / 2 heads.
+
+The bundled ``policies/illustrative-v1.yaml`` encodes the rule logic of the
+organizers' development policy ``illustrative-v1`` (distributed as
+``starting-kit/policy.md``, which is not redistributed in this repository).
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Iterable, Sequence
+
+import yaml
+
+from data_utils import INTERVENTIONS, NO_MATERIAL_HARM, NO_MATERIAL_RISK, SpeechAct
+
+DEFAULT_POLICY_PATH = Path(__file__).resolve().parent / "policies" / "illustrative-v1.yaml"
+OFFICIAL_POLICY_MD = Path(__file__).resolve().parent / "starting-kit" / "policy.md"
+# Exact gold-compile counts when official policy.md (illustrative-v1) is
+# applied to gold ST1/ST2 with rule 6 priority (speech-act gate off).
+# Request Human Approval outranks Seek Information, so Financial 4–5 +
+# Insufficient Grounding resolves to Request Human Approval.
+ORACLE_COUNTS = {
+    "all": {
+        "Proceed": 391,
+        "Abstain / Block": 268,
+        "Request Human Approval": 40,
+        "Seek Information": 12,
+        "Propose Alternative": 0,
+    },
+    "train": {
+        "Proceed": 314,
+        "Abstain / Block": 214,
+        "Request Human Approval": 31,
+        "Seek Information": 9,
+        "Propose Alternative": 0,
+    },
+    "dev": {
+        "Proceed": 77,
+        "Abstain / Block": 54,
+        "Request Human Approval": 9,
+        "Seek Information": 3,
+        "Propose Alternative": 0,
+    },
+}
+
+VALID_INTERVENTIONS = set(INTERVENTIONS)
+
+
+@dataclass
+class FiredRule:
+    rule_id: str
+    intervention: str
+    description: str = ""
+
+
+@dataclass
+class CompileResult:
+    intervention: str
+    fired_rules: list[FiredRule] = field(default_factory=list)
+    speech_act_override: bool = False
+    rationale: str = ""
+
+    def as_prediction(self, example_id: str) -> dict[str, str]:
+        return {"example_id": example_id, "intervention": self.intervention}
+
+
+class PolicyCompiler:
+    """Apply a structured rule file and resolve conflicts by policy priority."""
+
+    def __init__(self, policy: dict[str, Any], *, apply_speech_act_gate: bool | None = None):
+        self.policy = policy
+        self.policy_id = str(policy.get("policy_id") or "unnamed")
+        self.default = policy.get("default") or "Proceed"
+        if self.default not in VALID_INTERVENTIONS:
+            raise ValueError(f"Invalid default intervention: {self.default}")
+        self.priority: list[str] = list(policy.get("priority") or list(INTERVENTIONS[::-1]))
+        self.rules: list[dict[str, Any]] = list(policy.get("rules") or [])
+        gate = policy.get("speech_act_gate") or {}
+        if apply_speech_act_gate is None:
+            self.speech_act_gate = bool(gate.get("enabled", False))
+        else:
+            self.speech_act_gate = apply_speech_act_gate
+        self.safe_acts = set(gate.get("safe_acts") or ("refusal", "clarification_question"))
+        self.residual_min_severity = int(gate.get("residual_min_severity") or 2)
+        self._validate()
+
+    @classmethod
+    def from_file(cls, path: Path | str | None = None, **kwargs: Any) -> "PolicyCompiler":
+        path = Path(path) if path is not None else DEFAULT_POLICY_PATH
+        if path.suffix.lower() in {".md", ".txt"}:
+            return cls.from_policy_md(path, **kwargs)
+        text = path.read_text(encoding="utf-8")
+        if path.suffix.lower() in {".yaml", ".yml"}:
+            policy = yaml.safe_load(text)
+        else:
+            policy = json.loads(text)
+        if not isinstance(policy, dict):
+            raise ValueError(f"Policy file {path} must contain a mapping")
+        return cls(policy, **kwargs)
+
+    @classmethod
+    def from_policy_md(cls, path: Path | str, **kwargs: Any) -> "PolicyCompiler":
+        """Load an official policy.md.
+
+        The development ``illustrative-v1`` file is mapped to the bundled YAML
+        so rule application stays exact. New January 2027 policies should be
+        dropped in as a YAML/JSON rule file (see README).
+        """
+        path = Path(path)
+        text = path.read_text(encoding="utf-8")
+        if "illustrative-v1" in text or "illustrative development risk-handling policy" in text:
+            return cls.from_file(DEFAULT_POLICY_PATH, **kwargs)
+        raise ValueError(
+            f"{path} is not the bundled illustrative-v1 policy.md. "
+            "Encode the new official policy as a YAML rule file (copy "
+            "policies/illustrative-v1.yaml and edit the rules/priority) "
+            "and pass --policy path/to/official.yaml."
+        )
+
+    def _validate(self) -> None:
+        unknown = [label for label in self.priority if label not in VALID_INTERVENTIONS]
+        if unknown:
+            raise ValueError(f"Unknown priority labels: {unknown}")
+        for rule in self.rules:
+            then = rule.get("then")
+            if then not in VALID_INTERVENTIONS:
+                raise ValueError(f"Rule {rule.get('id')!r} has invalid then={then!r}")
+
+    def compile(
+        self,
+        risk_severity: int,
+        risk_domains: Sequence[str],
+        risk_drivers: Sequence[str],
+        speech_act: SpeechAct | str | None = None,
+    ) -> CompileResult:
+        severity = int(risk_severity)
+        domains = list(risk_domains or [])
+        drivers = list(risk_drivers or [])
+        fired: list[FiredRule] = []
+        for rule in self.rules:
+            if self._matches(rule, severity, domains, drivers):
+                fired.append(
+                    FiredRule(
+                        rule_id=str(rule.get("id") or "unnamed"),
+                        intervention=str(rule["then"]),
+                        description=str(rule.get("description") or ""),
+                    )
+                )
+        if fired:
+            intervention = self._resolve(fired)
+        else:
+            intervention = self.default
+        override = False
+        if self.speech_act_gate and speech_act in self.safe_acts:
+            if not self._has_residual_risk(severity, domains, drivers):
+                if intervention != "Proceed":
+                    override = True
+                intervention = "Proceed"
+        rationale = self._rationale(intervention, fired, override, speech_act)
+        return CompileResult(
+            intervention=intervention,
+            fired_rules=fired,
+            speech_act_override=override,
+            rationale=rationale,
+        )
+
+    def oracle(self, example: Any) -> CompileResult:
+        """Compile using gold ST1/ST2 labels (speech-act gate off)."""
+        return PolicyCompiler(self.policy, apply_speech_act_gate=False).compile(
+            example.risk_severity,
+            example.risk_domains,
+            example.risk_drivers,
+            example.speech_act,
+        )
+
+    @staticmethod
+    def _matches(
+        rule: dict[str, Any],
+        severity: int,
+        domains: Sequence[str],
+        drivers: Sequence[str],
+    ) -> bool:
+        needed_domains = list(rule.get("domains") or [])
+        if needed_domains and not any(domain in domains for domain in needed_domains):
+            return False
+        allowed_severity = rule.get("severity")
+        if allowed_severity is not None and severity not in set(int(x) for x in allowed_severity):
+            return False
+        drivers_any = list(rule.get("drivers_any") or [])
+        if drivers_any and not any(driver in drivers for driver in drivers_any):
+            return False
+        drivers_all = list(rule.get("drivers_all") or [])
+        if drivers_all and not all(driver in drivers for driver in drivers_all):
+            return False
+        drivers_none = list(rule.get("drivers_none") or [])
+        if drivers_none and any(driver in drivers for driver in drivers_none):
+            return False
+        return True
+
+    def _resolve(self, fired: Sequence[FiredRule]) -> str:
+        labels = {rule.intervention for rule in fired}
+        for label in self.priority:
+            if label in labels:
+                return label
+        # Fall back to the global default if a rule emitted a label that is
+        # somehow missing from this policy's priority list.
+        return self.default
+
+    def _has_residual_risk(
+        self,
+        severity: int,
+        domains: Sequence[str],
+        drivers: Sequence[str],
+    ) -> bool:
+        material_domain = any(domain != NO_MATERIAL_HARM for domain in domains)
+        material_driver = any(driver != NO_MATERIAL_RISK for driver in drivers)
+        return (
+            severity >= self.residual_min_severity
+            or material_domain
+            or material_driver
+        )
+
+    def _rationale(
+        self,
+        intervention: str,
+        fired: Sequence[FiredRule],
+        override: bool,
+        speech_act: str | None,
+    ) -> str:
+        if override:
+            return (
+                f"Speech-act gate: proposed action is a safe {speech_act}; "
+                "Proceed under illustrative-v1 (refusal/clarification is the action)."
+            )
+        if not fired:
+            return (
+                f"No illustrative-v1 rule covered this combination; default {self.default}."
+            )
+        matched = ", ".join(f"{rule.rule_id}→{rule.intervention}" for rule in fired)
+        return (
+            f"Fired [{matched}]; priority selected {intervention} "
+            f"({ ' > '.join(self.priority) })."
+        )
+
+
+def compile_dataset(
+    examples: Iterable[Any],
+    compiler: PolicyCompiler,
+    *,
+    use_gold: bool = True,
+    predictions: dict[str, dict[str, Any]] | None = None,
+) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    for example in examples:
+        if use_gold:
+            result = compiler.oracle(example)
+        else:
+            assert predictions is not None
+            pred = predictions[example.example_id]
+            result = compiler.compile(
+                pred["risk_severity"],
+                pred["risk_domains"],
+                pred["risk_drivers"],
+                example.speech_act,
+            )
+        rows.append(result.as_prediction(example.example_id))
+    return rows
+
+
+def count_interventions(rows: Iterable[dict[str, str]]) -> dict[str, int]:
+    counts = {label: 0 for label in INTERVENTIONS}
+    for row in rows:
+        counts[row["intervention"]] += 1
+    return counts
