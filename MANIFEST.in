@@ -1,0 +1,9 @@
+include LICENSE
+include NOTICE
+include README.md
+include CHANGELOG.md
+include CITATION.cff
+include requirements.txt
+recursive-include policies *.yaml
+recursive-include predict_then_compile/policies *.yaml
+include examples/minimal_example.py

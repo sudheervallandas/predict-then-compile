@@ -1,0 +1,3 @@
+gradio>=4.44
+pyyaml>=6.0
+predict-then-compile @ git+https://github.com/sudheervallandas/predict-then-compile.git@v0.1.0

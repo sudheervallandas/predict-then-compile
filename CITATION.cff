@@ -2,7 +2,8 @@ cff-version: 1.2.0
 message: If you use this software, please cite the preprint below (and this repository).
 type: software
 title: "Predict-then-Compile: Deterministic Policy Compilation for Auditable, Policy-Swappable Guardrails on AI Agent Actions"
-version: v1
+version: 0.1.0
+date-released: 2026-12-02
 license: Apache-2.0
 repository-code: "https://github.com/sudheervallandas/predict-then-compile"
 authors:

@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "predict-then-compile"
+version = "0.1.0"
+description = "Deterministic policy compilation for auditable, policy-swappable guardrails on AI agent actions."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.9"
+authors = [
+    { name = "Sudheer Kumar Vallandas", email = "vallandassudheer@gmail.com" },
+]
+keywords = [
+    "AI agent guardrails",
+    "policy-as-code",
+    "auditable AI",
+    "Predict-then-Compile",
+    "AgentRisk",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Security",
+]
+dependencies = [
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+baseline = [
+    "scikit-learn>=1.5",
+    "joblib",
+]
+dev = [
+    "pytest>=7.0",
+    "build",
+    "twine",
+]
+
+[project.urls]
+Homepage = "https://github.com/sudheervallandas/predict-then-compile"
+Repository = "https://github.com/sudheervallandas/predict-then-compile"
+Issues = "https://github.com/sudheervallandas/predict-then-compile/issues"
+Paper = "https://doi.org/10.5281/zenodo.24619316"
+DOI = "https://doi.org/10.5281/zenodo.24619316"
+
+[project.scripts]
+predict-then-compile = "predict_then_compile.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["predict_then_compile*"]
+
+[tool.setuptools.package-data]
+predict_then_compile = ["policies/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
