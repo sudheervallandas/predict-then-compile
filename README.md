@@ -88,6 +88,16 @@ python run_gemini_dev.py --model gemini-4-hydrogen
 
 Outputs go to `out/` (gitignored). Cached API responses and prediction files can contain trajectory text — keep them local and never commit them.
 
+## Tests
+
+```bash
+python -m unittest discover -s tests -v   # no dataset needed; pytest also works
+```
+
+Policy loading is fail-closed: a rule outcome (or the default) that is missing from the
+`priority` list raises `ValueError`, and if an unranked outcome is ever reached at runtime
+the compiler returns the most restrictive intervention (Abstain / Block) instead of the default.
+
 ## License
 
 Apache License 2.0 (`LICENSE`, `NOTICE`). The AgentRisk data, starting kit, and policy text belong to the task organizers and are not covered by this license.
