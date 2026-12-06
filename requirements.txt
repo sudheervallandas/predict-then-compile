@@ -1,3 +1,6 @@
+# Runtime dependencies for a source checkout of the research scripts.
+# The installable package is declared in pyproject.toml: `pip install .`
+# and the optional baseline extra is `pip install .[baseline]`.
+pyyaml>=6.0
 scikit-learn>=1.5
-pyyaml
 joblib

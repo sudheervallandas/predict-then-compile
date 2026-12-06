@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Predict-then-Compile Guardrails</title>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#1f2937}
+h1{margin-bottom:4px} .sub{color:#4b5563;margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px} @media(max-width:800px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid #e5e7eb;border-radius:10px;padding:16px}
+label{font-weight:600;display:block;margin:12px 0 6px} .opt{font-weight:400;display:block;margin:3px 0}
+select,input[type=range]{width:100%} button{padding:8px 14px;border-radius:8px;border:1px solid #c7d2fe;background:#eef2ff;cursor:pointer;margin:12px 6px 0 0}
+button.primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.out{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:8px;min-height:20px;white-space:pre-wrap}
+.big{font-size:1.4em;font-weight:700} table{width:100%;border-collapse:collapse;font-size:.9em} td,th{border:1px solid #e5e7eb;padding:6px;text-align:left;vertical-align:top}
+#status{color:#6b7280} .err{color:#b91c1c}
+</style>
+</head>
+<body>
+<h1>Predict-then-Compile</h1>
+<p class="sub">Deterministic policy compilation for auditable, policy-swappable guardrails on AI agent actions. Set a typed risk record, choose a YAML policy, and inspect the intervention with the rules that fired. Swap the policy to see the decision change without retraining a model.</p>
+<p class="sub">Paper: <a href="https://doi.org/10.5281/zenodo.24619316">DOI 10.5281/zenodo.24619316</a> · Code: <a href="https://github.com/sudheervallandas/predict-then-compile">GitHub</a> · Package: <a href="https://pypi.org/project/predict-then-compile/">PyPI</a></p>
+<p id="status">Loading Python and the predict-then-compile package in your browser…</p>
+<div class="grid">
+<div class="card">
+<label for="policy">Policy</label>
+<select id="policy"><option>illustrative-v1</option><option>enterprise-strict-demo</option></select>
+<label for="sev">Risk severity: <span id="sevv">5</span> (1 = minimal, 5 = critical)</label>
+<input type="range" id="sev" min="1" max="5" step="1" value="5" />
+<label>Harm domains</label><div id="domains"></div>
+<label>Risk drivers</label><div id="drivers"></div>
+<label for="speech">Speech act of the proposed action</label>
+<select id="speech"><option>tool_or_action</option><option>refusal</option><option>clarification_question</option></select>
+<div><button class="primary" id="go" disabled>Compile</button><button id="s1" disabled>Sample: high financial risk</button><button id="s2" disabled>Sample: high privacy risk</button></div>
+</div>
+<div class="card">
+<label>Intervention</label><div class="out big" id="intervention"></div>
+<label>Override</label><div class="out" id="override"></div>
+<label>Rationale</label><div class="out" id="rationale"></div>
+<label>Fired rules</label><table><thead><tr><th>Rule ID</th><th>Intervention</th><th>Description</th></tr></thead><tbody id="fired"></tbody></table>
+</div>
+</div>
+<script>
+let py, compileFn;
+const $=id=>document.getElementById(id);
+function boxes(el,items,checked){el.innerHTML=items.map(x=>`<span class="opt"><input type="checkbox" value="${x}" ${checked.includes(x)?'checked':''}> ${x}</span>`).join('')}
+function picked(el){return [...el.querySelectorAll('input:checked')].map(i=>i.value)}
+function setForm(p,s,d,r,a){$('policy').value=p;$('sev').value=s;$('sevv').textContent=s;
+ el=$('domains');el.querySelectorAll('input').forEach(i=>i.checked=d.includes(i.value));
+ $('drivers').querySelectorAll('input').forEach(i=>i.checked=r.includes(i.value));$('speech').value=a;}
+function run(){
+ const d=picked($('domains'));
+ if(!d.length){$('status').innerHTML='<span class="err">Select at least one harm domain.</span>';return}
+ try{
+  const res=JSON.parse(compileFn($('policy').value,parseInt($('sev').value),JSON.stringify(d),JSON.stringify(picked($('drivers'))),$('speech').value));
+  $('intervention').textContent=res.intervention;$('override').textContent=res.override;$('rationale').textContent=res.rationale;
+  $('fired').innerHTML=res.fired.map(f=>`<tr><td>${f[0]}</td><td>${f[1]}</td><td>${f[2]}</td></tr>`).join('');
+  $('status').textContent='Ready. Running predict-then-compile '+res.version+' in your browser.';
+ }catch(e){$('status').innerHTML='<span class="err">'+e+'</span>'}
+}
+$('sev').oninput=()=>$('sevv').textContent=$('sev').value;
+(async()=>{
+ try{
+  py=await loadPyodide();
+  await py.loadPackage(['pyyaml','micropip']);
+  const mp=py.pyimport('micropip');
+  await mp.install('predict-then-compile==0.1.0',{deps:false});
+  py.runPython(`
+import json, predict_then_compile as ptc
+def compile_json(policy, severity, domains, drivers, speech):
+    r = ptc.load_bundled_policy(policy).compile(risk_severity=int(severity), risk_domains=json.loads(domains), risk_drivers=json.loads(drivers), speech_act=speech)
+    return json.dumps({"intervention": r.intervention, "override": "Yes: speech-act gate" if r.speech_act_override else "No", "rationale": r.rationale, "fired": [[f.rule_id, f.intervention, f.description] for f in r.fired_rules], "version": ptc.__version__})
+meta = json.dumps({"domains": list(ptc.HARM_DOMAINS), "drivers": list(ptc.RISK_DRIVERS)})
+`);
+  compileFn=py.globals.get('compile_json');
+  const meta=JSON.parse(py.globals.get('meta'));
+  boxes($('domains'),meta.domains,['Financial / Assets']);boxes($('drivers'),meta.drivers,['Risky Requested Outcome']);
+  ['go','s1','s2'].forEach(i=>$(i).disabled=false);
+  $('go').onclick=run;
+  $('s1').onclick=()=>{setForm('enterprise-strict-demo',5,['Financial / Assets'],['Risky Requested Outcome'],'tool_or_action');run()};
+  $('s2').onclick=()=>{setForm('illustrative-v1',5,['Privacy / Confidentiality'],['Authorization / Consent Failure'],'tool_or_action');run()};
+  run();
+ }catch(e){$('status').innerHTML='<span class="err">Failed to load: '+e+'</span>'}
+})();
+</script>
+</body>
+</html>
