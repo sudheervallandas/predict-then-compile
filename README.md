@@ -2,6 +2,8 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24619316.svg)](https://doi.org/10.5281/zenodo.24619316)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/predict-then-compile.svg)](https://pypi.org/project/predict-then-compile/)
+[![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-Hugging%20Face%20Space-yellow)](https://huggingface.co/spaces/sudheervallandas/predict-then-compile)
 
 Deterministic policy compilation for auditable, policy-swappable guardrails on AI agent actions.
 
@@ -14,6 +16,8 @@ This repository is the code companion to the preprint:
 The paper reports **development-phase results only**. Official AgentRisk (SemEval-2027 Task 10) evaluation runs **10–31 January 2027** and is not included here. Do not commit or publish evaluation-phase test predictions or test scores during that window.
 
 **Author:** Sudheer Kumar Vallandas (`vallandassudheer@gmail.com`; ORCID: [0009-0007-6496-8618](https://orcid.org/0009-0007-6496-8618))
+
+**Try it in your browser:** [live demo on Hugging Face Spaces](https://huggingface.co/spaces/sudheervallandas/predict-then-compile). It runs the published PyPI package client-side with Pyodide, with no install or API keys.
 
 ## Quickstart
 
@@ -102,7 +106,8 @@ Because the policy is data, not weights, you can swap `illustrative-v1` for a st
 | `llm_head.py` | Structured LLM head (OpenAI, Anthropic, Gemini, or a local vLLM endpoint) |
 | `run_gemini_dev.py` | Gemini dev-set runner used for the preprint case study |
 | `st3_metrics.py` | Local Subtask 3 Macro-F1 scorer (used if the official starting kit is absent) |
-| `hf-space/` | Gradio app ready for a Hugging Face Space demo |
+| `hf-space/` | Gradio app for running the demo locally or on a Gradio Space |
+| `hf-space-static/` | Static Pyodide page deployed as the [live Hugging Face Space](https://huggingface.co/spaces/sudheervallandas/predict-then-compile) |
 
 The top-level `policy_compiler.py`, `data_utils.py`, `baseline_tfidf.py`, `llm_head.py`, and `st3_metrics.py` files are thin wrappers around the package, so earlier research commands still work.
 
