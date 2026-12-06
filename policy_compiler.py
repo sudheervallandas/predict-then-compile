@@ -7,6 +7,7 @@ Prefer::
 
 from predict_then_compile.policy_compiler import (  # noqa: F401
     DEFAULT_POLICY_PATH,
+    MOST_RESTRICTIVE,
     OFFICIAL_POLICY_MD,
     ORACLE_COUNTS,
     VALID_INTERVENTIONS,

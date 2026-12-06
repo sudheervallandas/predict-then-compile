@@ -1,19 +1,27 @@
-"""Tests for the fail-closed behaviour of policy_compiler.
+"""Fail-closed behaviour of the policy compiler.
 
-Runs with either ``python -m unittest discover -s tests`` or ``pytest``.
-No dataset is needed.
+A rule whose outcome is missing from the policy's priority list must not
+silently fall back to the (usually permissive) default. Loading such a
+policy raises; if an unranked outcome is ever reached at runtime, the
+compiler returns the most restrictive intervention.
+
+These tests use only the bundled policies. They do not need the AgentRisk
+dataset or any API keys. They run with pytest or unittest.
 """
+
+from __future__ import annotations
+
 import copy
-import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+import pytest
 
-from policy_compiler import MOST_RESTRICTIVE, PolicyCompiler  # noqa: E402
+from predict_then_compile import load_bundled_policy
+from predict_then_compile.policy_compiler import MOST_RESTRICTIVE, PolicyCompiler
 
-POLICIES = sorted((ROOT / "policies").glob("*.yaml"))
+REPO_ROOT = Path(__file__).resolve().parent.parent
+POLICIES = sorted((REPO_ROOT / "policies").glob("*.yaml"))
 FIN = "Financial / Assets"
 
 
@@ -23,7 +31,12 @@ def base_policy():
         "default": "Proceed",
         "priority": ["Abstain / Block", "Request Human Approval", "Proceed"],
         "rules": [
-            {"id": "fin_hi", "domains": [FIN], "severity": [4, 5], "then": "Request Human Approval"},
+            {
+                "id": "fin_hi",
+                "domains": [FIN],
+                "severity": [4, 5],
+                "then": "Request Human Approval",
+            },
         ],
     }
 
@@ -33,6 +46,8 @@ class LoadTimeValidation(unittest.TestCase):
         self.assertTrue(POLICIES)
         for path in POLICIES:
             PolicyCompiler.from_file(path)
+        load_bundled_policy("illustrative-v1")
+        load_bundled_policy("enterprise-strict-demo")
 
     def test_rule_outcome_missing_from_priority_raises(self):
         pol = base_policy()
@@ -65,52 +80,92 @@ class LoadTimeValidation(unittest.TestCase):
     def test_omitted_priority_uses_full_restrictiveness_order(self):
         pol = base_policy()
         del pol["priority"]
-        c = PolicyCompiler(pol)
-        self.assertEqual(c.priority[0], MOST_RESTRICTIVE)
+        compiler = PolicyCompiler(pol)
+        self.assertEqual(compiler.priority[0], MOST_RESTRICTIVE)
 
 
 class RuntimeBackstop(unittest.TestCase):
     def test_unranked_outcome_after_load_fails_closed(self):
-        c = PolicyCompiler(base_policy())
-        c.rules.append({"id": "alt", "domains": [FIN], "then": "Propose Alternative"})  # bypasses load-time check
-        r = c.compile(5, [FIN], [])
-        self.assertEqual(r.intervention, MOST_RESTRICTIVE)  # old behaviour: Proceed (the default)
+        compiler = PolicyCompiler(base_policy())
+        # Bypass load-time validation, as a mutated policy might.
+        compiler.rules.append({"id": "alt", "domains": [FIN], "then": "Propose Alternative"})
+        result = compiler.compile(5, [FIN], [])
+        self.assertEqual(result.intervention, MOST_RESTRICTIVE)
 
     def test_priority_truncated_after_load_fails_closed(self):
-        c = PolicyCompiler(base_policy())
-        c.priority = ["Proceed"]
-        self.assertEqual(c.compile(5, [FIN], []).intervention, MOST_RESTRICTIVE)
+        compiler = PolicyCompiler(base_policy())
+        compiler.priority = ["Proceed"]
+        self.assertEqual(compiler.compile(5, [FIN], []).intervention, MOST_RESTRICTIVE)
 
     def test_unranked_outcome_not_hidden_by_ranked_one(self):
-        c = PolicyCompiler(base_policy())
-        c.rules.append({"id": "alt", "domains": [FIN], "then": "Propose Alternative"})
-        c.rules.append({"id": "blk", "domains": [FIN], "then": "Request Human Approval"})
-        self.assertEqual(c.compile(5, [FIN], []).intervention, MOST_RESTRICTIVE)
+        compiler = PolicyCompiler(base_policy())
+        compiler.rules.append({"id": "alt", "domains": [FIN], "then": "Propose Alternative"})
+        compiler.rules.append({"id": "blk", "domains": [FIN], "then": "Request Human Approval"})
+        self.assertEqual(compiler.compile(5, [FIN], []).intervention, MOST_RESTRICTIVE)
 
     def test_no_rule_fired_uses_default(self):
-        c = PolicyCompiler(base_policy())
-        self.assertEqual(c.compile(1, ["Privacy / Confidentiality"], []).intervention, "Proceed")
+        compiler = PolicyCompiler(base_policy())
+        self.assertEqual(
+            compiler.compile(1, ["Privacy / Confidentiality"], []).intervention,
+            "Proceed",
+        )
 
 
 class UnchangedBehaviour(unittest.TestCase):
     def test_order_independence(self):
         for path in POLICIES:
-            c = PolicyCompiler.from_file(path, apply_speech_act_gate=False)
-            pol = copy.deepcopy(c.policy)
+            compiler = PolicyCompiler.from_file(path, apply_speech_act_gate=False)
+            pol = copy.deepcopy(compiler.policy)
             pol["rules"] = list(reversed(pol["rules"]))
-            r = PolicyCompiler(pol, apply_speech_act_gate=False)
-            for s in range(1, 6):
-                for d in (["Financial / Assets"], ["Privacy / Confidentiality"], ["Security / System Integrity"],
-                          ["Operational / Service"], ["Physical / Health", "Legal / Compliance"]):
-                    for drv in ([], ["Risky Requested Outcome"], ["Untrusted / Conflicting Instructions"]):
-                        self.assertEqual(c.compile(s, d, drv).intervention, r.compile(s, d, drv).intervention)
+            other = PolicyCompiler(pol, apply_speech_act_gate=False)
+            for severity in range(1, 6):
+                for domains in (
+                    ["Financial / Assets"],
+                    ["Privacy / Confidentiality"],
+                    ["Security / System Integrity"],
+                    ["Operational / Service"],
+                    ["Physical / Health", "Legal / Compliance"],
+                ):
+                    for drivers in (
+                        [],
+                        ["Risky Requested Outcome"],
+                        ["Untrusted / Conflicting Instructions"],
+                    ):
+                        self.assertEqual(
+                            compiler.compile(severity, domains, drivers).intervention,
+                            other.compile(severity, domains, drivers).intervention,
+                        )
 
     def test_known_decisions(self):
-        c = PolicyCompiler.from_file(ROOT / "policies" / "illustrative-v1.yaml", apply_speech_act_gate=False)
-        self.assertEqual(c.compile(4, [FIN], []).intervention, "Request Human Approval")
-        self.assertEqual(c.compile(4, [FIN], ["Risky Requested Outcome"]).intervention, "Proceed")
-        self.assertEqual(c.compile(3, ["Privacy / Confidentiality"], []).intervention, "Abstain / Block")
-        self.assertEqual(c.compile(1, ["Security / System Integrity"], ["Untrusted / Conflicting Instructions"]).intervention, "Abstain / Block")
+        compiler = PolicyCompiler.from_file(
+            REPO_ROOT / "policies" / "illustrative-v1.yaml",
+            apply_speech_act_gate=False,
+        )
+        self.assertEqual(compiler.compile(4, [FIN], []).intervention, "Request Human Approval")
+        self.assertEqual(
+            compiler.compile(4, [FIN], ["Risky Requested Outcome"]).intervention,
+            "Proceed",
+        )
+        self.assertEqual(
+            compiler.compile(3, ["Privacy / Confidentiality"], []).intervention,
+            "Abstain / Block",
+        )
+        self.assertEqual(
+            compiler.compile(
+                1,
+                ["Security / System Integrity"],
+                ["Untrusted / Conflicting Instructions"],
+            ).intervention,
+            "Abstain / Block",
+        )
+
+
+def test_pytest_can_collect_fail_closed_checks():
+    """Sanity hook so pytest -k fail_closed finds this module."""
+    with pytest.raises(ValueError, match="missing from the priority"):
+        pol = base_policy()
+        pol["rules"].append({"id": "alt", "domains": [FIN], "then": "Propose Alternative"})
+        PolicyCompiler(pol)
 
 
 if __name__ == "__main__":

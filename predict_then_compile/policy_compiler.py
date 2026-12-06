@@ -53,6 +53,11 @@ ORACLE_COUNTS = {
 
 VALID_INTERVENTIONS = set(INTERVENTIONS)
 
+# Runtime backstop: if an outcome cannot be ranked by the policy's priority
+# list, the compiler fails closed to the most restrictive intervention instead
+# of silently falling back to the (usually permissive) default.
+MOST_RESTRICTIVE = INTERVENTIONS[-1]  # "Abstain / Block"
+
 
 @dataclass
 class FiredRule:
@@ -129,10 +134,24 @@ class PolicyCompiler:
         unknown = [label for label in self.priority if label not in VALID_INTERVENTIONS]
         if unknown:
             raise ValueError(f"Unknown priority labels: {unknown}")
+        duplicates = sorted({label for label in self.priority if self.priority.count(label) > 1})
+        if duplicates:
+            raise ValueError(f"Duplicate priority labels: {duplicates}")
+        if self.default not in self.priority:
+            raise ValueError(
+                f"Default intervention {self.default!r} is missing from the priority list "
+                f"{self.priority}; every outcome must be ranked."
+            )
         for rule in self.rules:
             then = rule.get("then")
             if then not in VALID_INTERVENTIONS:
                 raise ValueError(f"Rule {rule.get('id')!r} has invalid then={then!r}")
+            if then not in self.priority:
+                raise ValueError(
+                    f"Rule {rule.get('id')!r} outputs {then!r}, which is missing from the "
+                    f"priority list {self.priority}; add it to 'priority' (an unranked "
+                    "outcome would otherwise be silently ignored)."
+                )
 
     def compile(
         self,
@@ -207,12 +226,15 @@ class PolicyCompiler:
 
     def _resolve(self, fired: Sequence[FiredRule]) -> str:
         labels = {rule.intervention for rule in fired}
+        # Backstop (load-time validation should make this unreachable, e.g. if
+        # ``priority`` or ``rules`` is mutated after construction): an outcome
+        # the policy cannot rank must never resolve to the default. Fail closed.
+        if labels - set(self.priority):
+            return MOST_RESTRICTIVE
         for label in self.priority:
             if label in labels:
                 return label
-        # Fall back to the global default if a rule emitted a label that is
-        # somehow missing from this policy's priority list.
-        return self.default
+        return MOST_RESTRICTIVE
 
     def _has_residual_risk(
         self,

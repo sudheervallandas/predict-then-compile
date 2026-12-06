@@ -14,6 +14,7 @@ from .data_utils import (
 )
 from .policy_compiler import (
     DEFAULT_POLICY_PATH,
+    MOST_RESTRICTIVE,
     CompileResult,
     FiredRule,
     PolicyCompiler,
@@ -53,6 +54,7 @@ __all__ = [
     "SEVERITY_NAMES",
     "SpeechAct",
     "DEFAULT_POLICY_PATH",
+    "MOST_RESTRICTIVE",
     "CompileResult",
     "FiredRule",
     "PolicyCompiler",

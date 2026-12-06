@@ -101,6 +101,8 @@ Because the policy is data, not weights, you can swap `illustrative-v1` for a st
 | `policies/enterprise-strict-demo.yaml` | Hypothetical stricter policy used in the preprint's policy-swap experiment (author-written, not an official task policy) |
 | `examples/minimal_example.py` | Policy-swap example that runs without the dataset |
 | `tests/test_compiler.py` | Unit tests for compilation, priority, and policy swap |
+| `tests/test_policy_compiler.py` | Fail-closed tests: unranked rule outcomes raise at load time and fall back to the most restrictive intervention at runtime |
+| `analysis/dsn_analyses.py` | Exhaustive policy-diff and fault-injection analyses (no model calls) |
 | `data_utils.py` | Train/dev loaders and speech-act heuristics (expects local data; see below) |
 | `baseline_tfidf.py` | Local TF-IDF + logistic-regression perception head |
 | `llm_head.py` | Structured LLM head (OpenAI, Anthropic, Gemini, or a local vLLM endpoint) |
@@ -137,6 +139,34 @@ python llm_head.py --provider openai --model gpt-4.1 --split dev \
 Outputs go to `out/` (gitignored). Cached API responses and prediction files can contain trajectory text — keep them local and never commit them.
 
 As of 27 November 2026 the Hugging Face dataset card does not declare a license in its metadata. Check the card and organizer terms before redistributing any data.
+
+## Tests
+
+```bash
+pip install -e ".[dev]"
+pytest
+# or, equivalently:
+python -m unittest discover -s tests -v
+```
+
+Policy loading is fail-closed: a rule outcome (or the default) that is missing from the
+`priority` list raises `ValueError`, and if an unranked outcome is ever reached at runtime
+the compiler returns the most restrictive intervention (Abstain / Block) instead of the default.
+
+### Dependability analyses
+
+`analysis/dsn_analyses.py` enumerates all 9,240 possible risk records and, when local
+AgentRisk data and saved head predictions are present, runs fault-injection and
+error-direction checks. It does not call any model. From the repository root:
+
+```bash
+pip install -e .
+python analysis/dsn_analyses.py
+```
+
+E1 runs with only the bundled policies. See [`analysis/README.md`](analysis/README.md)
+for the optional environment variables (`AGENTRISK_DATA`, `AGENTRISK_PREDICTIONS`,
+`AGENTRISK_GEMINI_CACHE`). Output is written to `analysis/results/dsn_analyses.json`.
 
 ## License
 

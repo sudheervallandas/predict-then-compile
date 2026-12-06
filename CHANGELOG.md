@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+- Fail closed when a rule outcome is missing from the policy `priority` list:
+  loading raises `ValueError`, and a runtime backstop returns
+  Abstain / Block instead of the default.
+- Add unit tests for that behaviour (`tests/test_policy_compiler.py`).
+- Add `analysis/dsn_analyses.py` for the exhaustive policy-diff and
+  fault-injection analyses used in the DSN 2027 Industry Track draft and
+  the preprint v2 correction.
+
 ## [0.1.0] — 2026-12-02
 
 First installable release of the Predict-then-Compile compiler.
