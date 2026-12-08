@@ -12,9 +12,6 @@ v2 DOI [10.5281/zenodo.24908121](https://doi.org/10.5281/zenodo.24908121)).
   loading raises `ValueError`, and a runtime backstop returns
   Abstain / Block instead of the default.
 - Add unit tests for that behaviour (`tests/test_policy_compiler.py`).
-- Add `analysis/dsn_analyses.py` for the exhaustive policy-diff and
-  fault-injection analyses used in the DSN 2027 Industry Track draft and
-  the preprint v2 correction.
 - Cite the concept DOI `10.5281/zenodo.24619315` in `CITATION.cff`, the README
   "Cite this" section, and the DOI badge (previously the v1 version DOI
   `10.5281/zenodo.24619316`).
