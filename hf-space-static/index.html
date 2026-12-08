@@ -21,7 +21,7 @@ button.primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
 <body>
 <h1>Predict-then-Compile</h1>
 <p class="sub">Deterministic policy compilation for auditable, policy-swappable guardrails on AI agent actions. Set a typed risk record, choose a YAML policy, and inspect the intervention with the rules that fired. Swap the policy to see the decision change without retraining a model.</p>
-<p class="sub">Paper: <a href="https://doi.org/10.5281/zenodo.24619316">DOI 10.5281/zenodo.24619316</a> · Code: <a href="https://github.com/sudheervallandas/predict-then-compile">GitHub</a> · Package: <a href="https://pypi.org/project/predict-then-compile/">PyPI</a></p>
+<p class="sub">Paper: <a href="https://doi.org/10.5281/zenodo.24619315">DOI 10.5281/zenodo.24619315</a> · Code: <a href="https://github.com/sudheervallandas/predict-then-compile">GitHub</a> · Package: <a href="https://pypi.org/project/predict-then-compile/">PyPI</a></p>
 <p id="status">Loading Python and the predict-then-compile package in your browser…</p>
 <div class="grid">
 <div class="card">
@@ -66,7 +66,7 @@ $('sev').oninput=()=>$('sevv').textContent=$('sev').value;
   py=await loadPyodide();
   await py.loadPackage(['pyyaml','micropip']);
   const mp=py.pyimport('micropip');
-  await mp.install('predict-then-compile==0.1.0',{deps:false});
+  await mp.install('predict-then-compile==2.2.0',{deps:false});
   py.runPython(`
 import json, predict_then_compile as ptc
 def compile_json(policy, severity, domains, drivers, speech):
