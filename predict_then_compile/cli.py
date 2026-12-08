@@ -35,22 +35,31 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default="illustrative-v1",
         help="Bundled policy name, or a path to a YAML/JSON policy file.",
     )
+    parser.add_argument(
+        "--no-strict",
+        action="store_true",
+        help="Load a policy file without strict validation (legacy 2.0.x behaviour; unsafe rules may be inert).",
+    )
     parser.add_argument("--json", action="store_true", help="Print the result as JSON.")
     return parser.parse_args(argv)
 
 
-def _load_policy(name_or_path: str) -> PolicyCompiler:
+def _load_policy(name_or_path: str, strict: bool = True) -> PolicyCompiler:
     from pathlib import Path
 
     path = Path(name_or_path)
     if path.exists():
-        return PolicyCompiler.from_file(path)
-    return load_bundled_policy(name_or_path)
+        return PolicyCompiler.from_file(path, strict=strict)
+    return load_bundled_policy(name_or_path, strict=strict)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    compiler = _load_policy(args.policy)
+    try:
+        compiler = _load_policy(args.policy, strict=not args.no_strict)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     result = compiler.compile(args.severity, args.domains, args.drivers, args.speech_act)
     if args.json:
         payload = {

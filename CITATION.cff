@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: If you use this software, please cite the preprint below (and this repository).
 type: software
 title: "Predict-then-Compile"
-version: 2.0.0
-date-released: 2026-12-07
+version: 2.1.0
+date-released: 2026-12-08
 license: Apache-2.0
 repository-code: "https://github.com/sudheervallandas/predict-then-compile"
 doi: "10.5281/zenodo.24619315"

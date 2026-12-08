@@ -23,7 +23,7 @@ PKG_POLICIES = Path(DEFAULT_POLICY_PATH).parent
 
 
 def test_version():
-    assert __version__ == "2.0.0"
+    assert __version__ == "2.1.0"
 
 
 def test_bundled_policies_match_repo_copies():

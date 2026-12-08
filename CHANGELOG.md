@@ -2,6 +2,39 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.1.0] — 2026-12-08
+
+Fail-closed validation of policy files.
+
+Version 2.0.0 rejected a rule outcome missing from the `priority` list, but a
+broader class of policy-file mistakes still loaded silently and changed what the
+policy did. A benchmark of malformed policy files built on top of this package
+found eight such cases that 2.0.0 accepted. `PolicyCompiler` now rejects all of
+them by default.
+
+- Add strict validation, on by default (`PolicyCompiler(policy, strict=True)`,
+  `PolicyCompiler.from_file(path, strict=True)`, `load_bundled_policy(name, strict=True)`).
+  Loading raises `ValueError` listing every problem found. It rejects:
+  - a label name that is not in the taxonomy (for example `Financial/Assets`),
+    which made the rule inert, so matching records fell to the default;
+  - severity levels outside 1-5, or severity that is not a list of integers
+    (for example `"4-5"`), which made the rule inert or crashed later;
+  - a condition written as a bare string instead of a list;
+  - a misspelled top-level key (`priorty`) or rule key (`serverity`), which
+    silently dropped the setting (the stated priority was replaced by the
+    built-in order, or the rule lost its severity condition);
+  - duplicate rule ids;
+  - unknown speech acts or unknown keys in `speech_act_gate`;
+  - wrong container types (`rules`, `priority`, `speech_act_gate`).
+- Opt out with `strict=False` (Python) or `--no-strict` (CLI) to keep the 2.0.x
+  behaviour for a legacy file. Valid policies, including both bundled policies,
+  load and decide exactly as before.
+- Invalid YAML or JSON in a policy file now raises `ValueError` with the file
+  path instead of a parser-specific exception.
+- The CLI prints load errors to stderr and exits with status 2.
+- Add `tests/test_strict_validation.py`.
+- No change to compile results for valid policies.
+
 ## [2.0.0] — 2026-12-07
 
 Code release aligned with version 2 of the preprint
@@ -31,6 +64,7 @@ First installable release of the Predict-then-Compile compiler.
 - Keep the original module paths (`policy_compiler`, `baseline_tfidf`, and
   so on) as thin wrappers so existing research commands still work.
 
+[2.1.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v2.1.0
 [2.0.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v2.0.0
 [0.1.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v0.1.0
 

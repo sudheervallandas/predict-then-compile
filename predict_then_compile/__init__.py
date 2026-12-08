@@ -22,7 +22,7 @@ from .policy_compiler import (
     count_interventions,
 )
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 
 _BUNDLED_POLICIES = {
     "illustrative-v1": DEFAULT_POLICY_PATH,

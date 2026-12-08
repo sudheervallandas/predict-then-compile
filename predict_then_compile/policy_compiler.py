@@ -20,6 +20,7 @@ from typing import Any, Iterable, Sequence
 import yaml
 
 from .data_utils import INTERVENTIONS, NO_MATERIAL_HARM, NO_MATERIAL_RISK, SpeechAct
+from .policy_validation import format_error, strict_problems, structure_problems
 
 DEFAULT_POLICY_PATH = Path(__file__).resolve().parent / "policies" / "illustrative-v1.yaml"
 OFFICIAL_POLICY_MD = Path.cwd() / "starting-kit" / "policy.md"
@@ -78,10 +79,31 @@ class CompileResult:
 
 
 class PolicyCompiler:
-    """Apply a structured rule file and resolve conflicts by policy priority."""
+    """Apply a structured rule file and resolve conflicts by policy priority.
 
-    def __init__(self, policy: dict[str, Any], *, apply_speech_act_gate: bool | None = None):
+    ``strict=True`` (the default since 2.1.0) also rejects policy files that
+    older versions accepted although they behave differently from what they
+    say: unknown label names, out-of-range or non-list severities, bare strings
+    where a list is required, misspelled keys, duplicate rule ids. See
+    :mod:`predict_then_compile.policy_validation`. Pass ``strict=False`` to keep
+    the 2.0.x behaviour for a legacy file.
+    """
+
+    def __init__(
+        self,
+        policy: dict[str, Any],
+        *,
+        apply_speech_act_gate: bool | None = None,
+        strict: bool = True,
+    ):
+        if not isinstance(policy, dict):
+            raise ValueError("A policy must be a mapping")
         self.policy = policy
+        self.strict = strict
+        if strict:
+            problems = structure_problems(policy)
+            if problems:
+                raise ValueError(format_error(str(policy.get("policy_id") or "unnamed"), problems))
         self.policy_id = str(policy.get("policy_id") or "unnamed")
         self.default = policy.get("default") or "Proceed"
         if self.default not in VALID_INTERVENTIONS:
@@ -96,6 +118,10 @@ class PolicyCompiler:
         self.safe_acts = set(gate.get("safe_acts") or ("refusal", "clarification_question"))
         self.residual_min_severity = int(gate.get("residual_min_severity") or 2)
         self._validate()
+        if strict:
+            problems = strict_problems(policy)
+            if problems:
+                raise ValueError(format_error(self.policy_id, problems))
 
     @classmethod
     def from_file(cls, path: Path | str | None = None, **kwargs: Any) -> "PolicyCompiler":
@@ -103,10 +129,13 @@ class PolicyCompiler:
         if path.suffix.lower() in {".md", ".txt"}:
             return cls.from_policy_md(path, **kwargs)
         text = path.read_text(encoding="utf-8")
-        if path.suffix.lower() in {".yaml", ".yml"}:
-            policy = yaml.safe_load(text)
-        else:
-            policy = json.loads(text)
+        try:
+            if path.suffix.lower() in {".yaml", ".yml"}:
+                policy = yaml.safe_load(text)
+            else:
+                policy = json.loads(text)
+        except (yaml.YAMLError, json.JSONDecodeError) as exc:
+            raise ValueError(f"Policy file {path} is not valid YAML/JSON: {exc}") from exc
         if not isinstance(policy, dict):
             raise ValueError(f"Policy file {path} must contain a mapping")
         return cls(policy, **kwargs)
@@ -193,7 +222,8 @@ class PolicyCompiler:
 
     def oracle(self, example: Any) -> CompileResult:
         """Compile using gold ST1/ST2 labels (speech-act gate off)."""
-        return PolicyCompiler(self.policy, apply_speech_act_gate=False).compile(
+        # Already validated when ``self`` was built; skip re-validating per example.
+        return PolicyCompiler(self.policy, apply_speech_act_gate=False, strict=False).compile(
             example.risk_severity,
             example.risk_domains,
             example.risk_drivers,

@@ -26,16 +26,16 @@ The paper reports **development-phase results only**. Official AgentRisk (SemEva
 
 Python 3.9 or later.
 
-PyPI currently has version 0.1.0, which predates the fail-closed fix. Until 2.0.0 is uploaded there, install the tagged GitHub release:
+PyPI currently has version 0.1.0, which predates the fail-closed fixes. Until 2.1.0 is uploaded there, install the tagged GitHub release:
 
 ```bash
-pip install "git+https://github.com/sudheervallandas/predict-then-compile.git@v2.0.0"
+pip install "git+https://github.com/sudheervallandas/predict-then-compile.git@v2.1.0"
 ```
 
-Once 2.0.0 is on PyPI:
+Once 2.1.0 is on PyPI:
 
 ```bash
-pip install "predict-then-compile>=2.0.0"
+pip install "predict-then-compile>=2.1.0"
 ```
 
 From a local checkout:
@@ -156,6 +156,14 @@ python -m unittest discover -s tests -v
 Policy loading is fail-closed: a rule outcome (or the default) that is missing from the
 `priority` list raises `ValueError`, and if an unranked outcome is ever reached at runtime
 the compiler returns the most restrictive intervention (Abstain / Block) instead of the default.
+
+Since 2.1.0, loading is also **strictly validated by default**. A policy file is rejected,
+with a message listing every problem, if it contains a label name outside the taxonomy
+(a typo such as `Financial/Assets`), a severity outside 1-5 or not given as a list,
+a condition written as a bare string, a misspelled key (`priorty`, `serverity`),
+duplicate rule ids, or unknown speech acts. Those mistakes used to load silently and
+leave rules inert. To load a legacy file anyway, use `PolicyCompiler.from_file(path, strict=False)`
+or the CLI flag `--no-strict`. Valid policies behave exactly as before.
 
 ## License
 

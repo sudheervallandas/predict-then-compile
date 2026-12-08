@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "predict-then-compile"
-version = "2.0.0"
+version = "2.1.0"
 description = "Deterministic policy compilation for auditable, policy-swappable guardrails on AI agent actions."
 readme = "README.md"
 license = "Apache-2.0"
