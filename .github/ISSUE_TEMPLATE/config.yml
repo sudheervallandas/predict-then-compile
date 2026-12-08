@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Cite or discuss the research
+    url: https://doi.org/10.5281/zenodo.24619315
+    about: Read the preprint behind this library.

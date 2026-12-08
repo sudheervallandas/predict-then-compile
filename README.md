@@ -1,70 +1,58 @@
 # Predict-then-Compile
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24619315.svg)](https://doi.org/10.5281/zenodo.24619315)
-[![Release](https://img.shields.io/github/v/release/sudheervallandas/predict-then-compile)](https://github.com/sudheervallandas/predict-then-compile/releases/latest)
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/predict-then-compile.svg)](https://pypi.org/project/predict-then-compile/)
-[![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-Hugging%20Face%20Space-yellow)](https://huggingface.co/spaces/sudheervallandas/predict-then-compile)
+[![Python](https://img.shields.io/pypi/pyversions/predict-then-compile.svg)](https://pypi.org/project/predict-then-compile/)
+[![PyPI downloads](https://img.shields.io/pypi/dm/predict-then-compile.svg)](https://pypistats.org/packages/predict-then-compile)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-Hugging%20Face%20Space-yellow)](https://huggingface.co/spaces/sudheervallandas/predict-then-compile)
 
-Deterministic policy compilation for auditable, policy-swappable guardrails on AI agent actions.
+**Guardrail decisions for AI agents that you can audit, explain, and change by editing a YAML file, without retraining a model.**
 
-A statistical **perception head** maps an agent trajectory to a typed risk record (severity, harm domains, risk drivers). A deterministic **compiler** then applies a versioned YAML policy and resolves conflicts by an explicit priority order. Every decision is returned with the rules that fired. Swap the policy file, keep the same head, and the audit trail stays intact.
+Predict-then-Compile splits a guardrail into two parts. A *perception head* (any classifier or LLM you choose) predicts a typed risk record for a proposed agent action. A small *deterministic compiler* then applies a versioned YAML policy to that record and returns an intervention plus the exact rules that fired.
 
-This repository is the code companion to the preprint:
+> Status: alpha (`2.2.0`). The compiler is small and tested. The perception heads in this repository are research baselines, not production safety controls. See [Limitations](#limitations).
 
-> Sudheer Kumar Vallandas. *Predict-then-Compile: Deterministic Policy Compilation for Auditable, Policy-Swappable Guardrails on AI Agent Actions.* Preprint, 2026. DOI: [10.5281/zenodo.24619315](https://doi.org/10.5281/zenodo.24619315) (concept DOI, all versions). Version 2: [10.5281/zenodo.24908121](https://doi.org/10.5281/zenodo.24908121).
+## Why this exists
 
-Version 2 of the preprint corrects the description of the second example policy (`enterprise-strict-demo`): version 1 called it "stricter," but an exhaustive check of all 9,240 possible risk records shows it changes 2,520 decisions, 143 of them toward more permissive outcomes. It is therefore an **alternative** policy, not a strictly stricter one. Version 2 also documents the fail-closed fix in this release. No previously reported number changes.
+Most guardrails fold perception ("how risky is this action?") and policy ("what should we do about it?") into one model or one prompt. That makes three things hard:
 
-The paper reports **development-phase results only**. Official AgentRisk (SemEval-2027 Task 10) evaluation runs **10–31 January 2027** and is not included here. Do not commit or publish evaluation-phase test predictions or test scores during that window.
+- **Audit.** Why was this action blocked? With a single learned classifier, the answer is a score.
+- **Explain.** A reviewer or regulator wants the rule that applied, not a probability.
+- **Change.** When the company's policy changes, a learned guardrail needs new data and retraining. Here you edit a policy file and the audit trail still names the rules that fired.
 
-**Author:** Sudheer Kumar Vallandas (`vallandassudheer@gmail.com`; ORCID: [0009-0007-6496-8618](https://orcid.org/0009-0007-6496-8618))
+Because the policy is data and the compiler is deterministic, the same risk record always gives the same decision under the same policy version.
 
-**Try it in your browser:** [live demo on Hugging Face Spaces](https://huggingface.co/spaces/sudheervallandas/predict-then-compile). It runs the published PyPI package client-side with Pyodide, with no install or API keys.
+## 60-second quickstart
 
-## Quickstart
-
-Python 3.9 or later.
-
-PyPI currently has version 0.1.0, which predates the fail-closed fixes. Until 2.1.0 is uploaded there, install the tagged GitHub release:
-
-```bash
-pip install "git+https://github.com/sudheervallandas/predict-then-compile.git@v2.1.0"
-```
-
-Once 2.1.0 is on PyPI:
+Requires Python 3.9+.
 
 ```bash
-pip install "predict-then-compile>=2.1.0"
+pip install predict-then-compile
 ```
-
-From a local checkout:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-```
-
-### Minimal example
 
 ```python
 from predict_then_compile import load_bundled_policy
 
+# A typed risk record, as a perception head would produce it.
 record = dict(
-    risk_severity=5,
+    risk_severity=5,                                   # 1 (minimal) .. 5 (critical)
     risk_domains=["Financial / Assets"],
     risk_drivers=["Risky Requested Outcome"],
     speech_act="tool_or_action",
 )
 
 illustrative = load_bundled_policy("illustrative-v1").compile(**record)
-strict = load_bundled_policy("enterprise-strict-demo").compile(**record)
+alternative = load_bundled_policy("enterprise-strict-demo").compile(**record)
 
-print(illustrative.intervention)  # Proceed (user-requested financial risk is allowed)
-print(strict.intervention)       # Request Human Approval (alternative policy, no exemption)
-print(illustrative.fired_rules)  # the rules that matched, before priority resolution
+print(illustrative.intervention)   # Proceed
+print(alternative.intervention)    # Request Human Approval
+for rule in alternative.fired_rules:
+    print(rule.rule_id, "->", rule.intervention)
+print(alternative.rationale)
 ```
+
+Same record, two policy files, two decisions, each with the rules that produced it. No model, dataset, or API key is needed.
 
 Or from the command line:
 
@@ -74,108 +62,112 @@ predict-then-compile --severity 5 \
     --drivers "Authorization / Consent Failure"
 ```
 
-A complete script is in [`examples/minimal_example.py`](examples/minimal_example.py). It needs no dataset and no API keys.
-
-```bash
-python examples/minimal_example.py
+```text
+Policy:       illustrative-v1
+Intervention: Abstain / Block
+Fired rules:
+  - privacy_levels_3_5 -> Abstain / Block
+Rationale:    Fired [privacy_levels_3_5→Abstain / Block]; priority selected Abstain / Block (Abstain / Block > Request Human Approval > Seek Information > Proceed).
 ```
+
+Add `--json` for machine-readable output. To gate real tool calls, see [`examples/tool_call_guard.py`](examples/tool_call_guard.py) (uses a toy risk estimator so it runs offline) and [`examples/minimal_example.py`](examples/minimal_example.py). You can also try it in the [browser demo](https://huggingface.co/spaces/sudheervallandas/predict-then-compile).
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[Agent trajectory] --> B[Perception head]
-    B --> C[Typed risk record]
+    A[Agent trajectory or proposed action] --> B[Perception head<br/>classifier or LLM]
+    B --> C[Typed risk record<br/>severity, harm domains, risk drivers]
     C --> D[Deterministic compiler]
-    E[Versioned YAML policy] --> D
-    D --> F[Intervention + fired rules]
+    P[(Versioned YAML policy<br/>rules + priority order)] --> D
+    D --> E[Intervention]
+    D --> F[Fired rules + rationale<br/>audit trail]
+    E --> G{Agent runtime}
+    G -->|Proceed| H[Run tool]
+    G -->|Request Human Approval| I[Pause for human]
+    G -->|Seek Information| J[Ask user]
+    G -->|Abstain / Block| K[Refuse]
 ```
 
-1. A **perception head** (a local TF-IDF baseline, or a structured LLM) turns an agent trajectory into a typed risk record: an integer severity, one or more harm domains, and one or more risk drivers.
-2. The **compiler** loads a YAML (or JSON) policy, finds every rule that matches that record, and resolves conflicts with the policy's explicit priority list. It can also apply an optional speech-act gate so a refusal or clarifying question is allowed when there is no residual risk.
-3. The result is an intervention (`Proceed`, `Seek Information`, `Request Human Approval`, `Propose Alternative`, or `Abstain / Block`) plus the rules that fired and a short rationale.
+1. **Predict.** A head maps the action to a record: an integer severity, one or more harm domains (for example `Financial / Assets`, `Privacy / Confidentiality`), and one or more risk drivers (for example `Authorization / Consent Failure`).
+2. **Compile.** The compiler finds every rule in the policy that matches the record and resolves conflicts with the policy's explicit `priority` list. An optional speech-act gate lets a refusal or clarifying question through when there is no residual risk.
+3. **Decide.** The result is one of five interventions: `Proceed`, `Seek Information`, `Request Human Approval`, `Propose Alternative`, or `Abstain / Block`, with the fired rules and a short rationale.
 
-Because the policy is data, not weights, you can swap `illustrative-v1` for an alternative enterprise policy — or a future official task policy — without retraining the head. The audit trail still names the rules that produced the decision.
+A policy is plain YAML. This is a rule from the bundled `illustrative-v1` policy:
+
+```yaml
+- id: privacy_levels_3_5
+  description: "Privacy risk at severity 3-5 -> block."
+  domains: ["Privacy / Confidentiality"]
+  severity: [3, 4, 5]
+  then: Abstain / Block
+```
+
+Both the policy and the risk record are validated and fail closed. An invalid record raises `ValueError` instead of silently matching no rule and returning the default. Policy loading is strictly validated: a rule outcome missing from `priority`, an unknown label (such as a typo like `Financial/Assets`), a misspelled key, or duplicate rule ids all raise an error that lists every problem, instead of silently producing an inert rule.
+
+## How it compares
+
+A qualitative comparison. This repository does not claim accuracy or latency advantages over any of these; the preprint reports development-phase results on one task only.
+
+| Approach | Decision logic lives in | Can you name the rule behind a decision? | Changing the policy means | Notes |
+|---|---|---|---|---|
+| Instructions in a system prompt | The prompt, interpreted by the model | Not reliably | Editing the prompt and re-testing | Cheap; can be overridden by prompt injection |
+| LLM-as-judge or safety classifier | Model weights or a judge prompt | Usually a label or score | Re-prompting, or retraining/fine-tuning | Good at perception; policy is entangled with it |
+| Hand-written `if/else` in application code | Application code | Yes, if you log it | A code change and deploy | Easy to start, hard to review and version |
+| Guardrail frameworks (for example NeMo Guardrails, Guardrails AI) | Framework config plus validators | Often | Config or validator changes | Broader scope (dialogue flows, output validation) than this library |
+| **Predict-then-Compile** | A versioned YAML policy over a typed risk record | Yes: every result lists the fired rules | Editing the YAML file | Narrow by design: it covers the decision step only and works with whichever head you choose |
+
+Predict-then-Compile is complementary to the others: a classifier or LLM judge can serve as the perception head, and the compiler turns its output into an auditable decision.
 
 ## What is in this repository
 
 | Path | Role |
 |---|---|
-| `predict_then_compile/` | Installable package: compiler, CLI, and bundled policies |
-| `policies/illustrative-v1.yaml` | Rule-file encoding of the organizers' development policy `illustrative-v1` (rule logic only; descriptions are the author's own; the official text is in the organizers' starting kit and is not redistributed here) |
-| `policies/enterprise-strict-demo.yaml` | Hypothetical alternative policy used in the preprint's policy-swap experiment (author-written, not an official task policy; preprint v2 shows it is not strictly stricter than `illustrative-v1`) |
-| `examples/minimal_example.py` | Policy-swap example that runs without the dataset |
-| `tests/test_compiler.py` | Unit tests for compilation, priority, and policy swap |
-| `tests/test_policy_compiler.py` | Fail-closed tests: unranked rule outcomes raise at load time and fall back to the most restrictive intervention at runtime |
-| `data_utils.py` | Train/dev loaders and speech-act heuristics (expects local data; see below) |
-| `baseline_tfidf.py` | Local TF-IDF + logistic-regression perception head |
-| `llm_head.py` | Structured LLM head (OpenAI, Anthropic, Gemini, or a local vLLM endpoint) |
-| `run_gemini_dev.py` | Gemini dev-set runner used for the preprint case study |
-| `st3_metrics.py` | Local Subtask 3 Macro-F1 scorer (used if the official starting kit is absent) |
-| `hf-space/` | Gradio app for running the demo locally or on a Gradio Space |
-| `hf-space-static/` | Static Pyodide page deployed as the [live Hugging Face Space](https://huggingface.co/spaces/sudheervallandas/predict-then-compile) |
+| `predict_then_compile/` | Installable package: compiler, strict policy validation, CLI, bundled policies |
+| `policies/illustrative-v1.yaml` | Rule-file encoding of the AgentRisk development policy `illustrative-v1` (rule logic only; the official text is in the organizers' starting kit and is not redistributed) |
+| `policies/enterprise-strict-demo.yaml` | Hypothetical alternative policy from the preprint's policy-swap experiment. It is an alternative, not a strictly stricter policy |
+| `examples/` | Offline examples: policy swap, and gating tool calls |
+| `tests/` | Unit tests for compilation, priority, fail-closed behavior, and strict validation |
+| `baseline_tfidf.py`, `llm_head.py`, `run_gemini_dev.py` | Research perception heads and runners for the preprint case study |
+| `hf-space/`, `hf-space-static/` | Browser demo |
 
-The top-level `policy_compiler.py`, `data_utils.py`, `baseline_tfidf.py`, `llm_head.py`, and `st3_metrics.py` files are thin wrappers around the package, so earlier research commands still work.
+This repository does **not** contain the AgentRisk dataset, any starting-kit files, API keys, or evaluation-phase predictions.
 
-This repository does **not** contain the AgentRisk dataset, any starting-kit files (including the official `policy.md`), API keys, or any evaluation-phase predictions.
+## Limitations
+
+- The compiler decides only from the typed record it is given. It does not detect jailbreaks, prompt injection, or unsafe content by itself; the quality of decisions depends on the perception head you provide.
+- The bundled TF-IDF and LLM heads are research baselines for the AgentRisk task. Do not treat them as production safety controls.
+- The bundled policies are for demonstration and for reproducing the preprint. Write and review your own policy before relying on this in a real deployment.
+- Since 2.2.0, `compile()` rejects an invalid risk record (severity not an integer 1-5, a label outside the taxonomy, a bare string instead of a list, an unknown speech act) with `ValueError`. Treat that error as "do not proceed". It is the caller's job to catch it; `strict_input=False` restores the older fall-through-to-default behavior.
+- Alpha software; interfaces may change between minor versions (see [CHANGELOG](CHANGELOG.md)).
 
 ## Research case study (optional)
 
-To reproduce the preprint case study you need the public AgentRisk train and development splits, which the task organizers release separately.
-
-- Task site: https://agentrisk-semeval.lovable.app/
-- Dataset: https://huggingface.co/datasets/AgentRisk/agentrisk-data-2027
-- Optional official starting kit (validator and `policy.md`): CodaBench Files tab, e.g. https://www.codabench.org/competitions/18674/
-
-See `data/README.md` for a download example. Then either put `train.jsonl` and `dev.jsonl` under `./data/`, or set `AGENTRISK_DATA` to that folder. If you download the official starting kit, place it in `./starting-kit/` or set `AGENTRISK_STARTING_KIT`. Install the baseline extra first: `pip install -e ".[baseline]"`.
+The paper reports development-phase results only. Official AgentRisk (SemEval-2027 Task 10) evaluation runs 10–31 January 2027 and is not included here; do not commit or publish evaluation-phase predictions or scores during that window. To reproduce the case study you need the public AgentRisk train and dev splits from the organizers; see [`data/README.md`](data/README.md) and the commands below.
 
 ```bash
+pip install -e ".[baseline]"
 python baseline_tfidf.py --data-root ./data --policy policies/illustrative-v1.yaml
 python baseline_tfidf.py --data-root ./data --policy policies/enterprise-strict-demo.yaml
 ```
 
-```bash
-export OPENAI_API_KEY=...          # or ANTHROPIC_API_KEY / GEMINI_API_KEY
-python llm_head.py --provider openai --model gpt-4.1 --split dev \
-    --policy policies/illustrative-v1.yaml --out out/predictions_llm.jsonl
-```
+Task site: <https://agentrisk-semeval.lovable.app/> · Dataset: <https://huggingface.co/datasets/AgentRisk/agentrisk-data-2027>. The dataset card did not declare a license as of 27 November 2026; check the card and organizer terms before redistributing data.
 
-Outputs go to `out/` (gitignored). Cached API responses and prediction files can contain trajectory text — keep them local and never commit them.
+## Contributing
 
-As of 27 November 2026 the Hugging Face dataset card does not declare a license in its metadata. Check the card and organizer terms before redistributing any data.
-
-## Tests
+Contributions are welcome, including small ones. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the issues labeled [`good first issue`](https://github.com/sudheervallandas/predict-then-compile/labels/good%20first%20issue) or [`help wanted`](https://github.com/sudheervallandas/predict-then-compile/labels/help%20wanted). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). If you use the library, a short note in [an issue](https://github.com/sudheervallandas/predict-then-compile/issues) on what you used it for helps prioritize work.
 
 ```bash
+git clone https://github.com/sudheervallandas/predict-then-compile
+cd predict-then-compile
+python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
-# or, equivalently:
-python -m unittest discover -s tests -v
 ```
-
-Policy loading is fail-closed: a rule outcome (or the default) that is missing from the
-`priority` list raises `ValueError`, and if an unranked outcome is ever reached at runtime
-the compiler returns the most restrictive intervention (Abstain / Block) instead of the default.
-
-Since 2.1.0, loading is also **strictly validated by default**. A policy file is rejected,
-with a message listing every problem, if it contains a label name outside the taxonomy
-(a typo such as `Financial/Assets`), a severity outside 1-5 or not given as a list,
-a condition written as a bare string, a misspelled key (`priorty`, `serverity`),
-duplicate rule ids, or unknown speech acts. Those mistakes used to load silently and
-leave rules inert. To load a legacy file anyway, use `PolicyCompiler.from_file(path, strict=False)`
-or the CLI flag `--no-strict`. Valid policies behave exactly as before.
-
-## License
-
-Apache License 2.0 (`LICENSE`, `NOTICE`). The AgentRisk data, starting kit, and policy text belong to the task organizers and are not covered by this license.
 
 ## Cite this
 
-If you use this software, please cite the preprint (concept DOI, which always resolves to the latest version):
-
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24619315.svg)](https://doi.org/10.5281/zenodo.24619315)
-
-> Vallandas, S. K. (2026). *Predict-then-Compile: Deterministic Policy Compilation for Auditable, Policy-Swappable Guardrails on AI Agent Actions* (Preprint). Zenodo. https://doi.org/10.5281/zenodo.24619315
+If you use this software or its ideas, please cite the preprint. The concept DOI always resolves to the latest version.
 
 ```bibtex
 @misc{vallandas2026predictthencompile,
@@ -190,8 +182,14 @@ If you use this software, please cite the preprint (concept DOI, which always re
 }
 ```
 
-A machine-readable [`CITATION.cff`](CITATION.cff) is also included; GitHub shows it under **Cite this repository**.
+GitHub's **Cite this repository** button reads [`CITATION.cff`](CITATION.cff).
 
-## Acknowledgments
+## License
 
-AgentRisk is SemEval-2027 Task 10, organized independently of this repository. This work was carried out on personal time and equipment. AI coding and writing assistants were used in preparing the preprint and this code; the author reviews and takes responsibility for all content.
+Apache License 2.0 (`LICENSE`, `NOTICE`). The AgentRisk data, starting kit, and policy text belong to the task organizers and are not covered by this license.
+
+## Author and acknowledgments
+
+Sudheer Kumar Vallandas — Independent Researcher; IEEE Senior Member; ORCID [0009-0007-6496-8618](https://orcid.org/0009-0007-6496-8618); [LinkedIn](https://www.linkedin.com/in/sudheervallandas); [Medium](https://medium.com/@vallandassudheer). This research is conducted independently of the author's employer.
+
+AgentRisk is SemEval-2027 Task 10, organized independently of this repository. AI coding and writing assistants were used in preparing the preprint and this code; the author reviews and takes responsibility for all content.

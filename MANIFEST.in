@@ -6,5 +6,8 @@ include CITATION.cff
 include requirements.txt
 recursive-include policies *.yaml
 recursive-include predict_then_compile/policies *.yaml
-include examples/minimal_example.py
+include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
+recursive-include examples *.py
+include predict_then_compile/py.typed
 recursive-include tests *.py

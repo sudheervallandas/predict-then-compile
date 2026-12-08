@@ -23,7 +23,7 @@ PKG_POLICIES = Path(DEFAULT_POLICY_PATH).parent
 
 
 def test_version():
-    assert __version__ == "2.1.0"
+    assert __version__ == "2.2.0"
 
 
 def test_bundled_policies_match_repo_copies():
@@ -153,3 +153,16 @@ def test_speech_act_gate_overrides_when_action_is_a_safe_refusal():
     assert blocked.intervention == "Abstain / Block"
     assert allowed.intervention == "Proceed"
     assert allowed.speech_act_override is True
+
+
+def test_rationale_names_the_active_policy():
+    # Regression: the rationale used to say "illustrative-v1" for every policy.
+    strict = load_bundled_policy("enterprise-strict-demo")
+    no_rule = strict.compile(1, ["Environmental"], [])
+    assert "enterprise-strict-demo" in no_rule.rationale
+    assert "illustrative-v1" not in no_rule.rationale
+    gated = strict.compile(1, ["No Material Harm"], ["No Material Risk"], "refusal")
+    assert "enterprise-strict-demo" in gated.rationale
+    assert "illustrative-v1" not in gated.rationale
+    default = load_bundled_policy("illustrative-v1")
+    assert "illustrative-v1" in default.compile(1, ["Environmental"], []).rationale

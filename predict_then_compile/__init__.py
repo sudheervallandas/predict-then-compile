@@ -20,9 +20,10 @@ from .policy_compiler import (
     PolicyCompiler,
     compile_dataset,
     count_interventions,
+    record_problems,
 )
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"
 
 _BUNDLED_POLICIES = {
     "illustrative-v1": DEFAULT_POLICY_PATH,
@@ -60,6 +61,7 @@ __all__ = [
     "PolicyCompiler",
     "compile_dataset",
     "count_interventions",
+    "record_problems",
     "load_bundled_policy",
     "__version__",
 ]

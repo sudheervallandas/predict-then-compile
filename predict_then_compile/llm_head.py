@@ -141,7 +141,21 @@ def build_messages(example: Example, shots: Sequence[Example]) -> list[dict[str,
 
 
 def postprocess_prediction(raw: dict[str, Any]) -> dict[str, Any]:
-    severity = int(raw.get("risk_severity"))
+    """Normalize a model's JSON into a typed risk record.
+
+    Raises ``ValueError`` (never ``TypeError``) when the model output is not a
+    JSON object or has no usable integer ``risk_severity``, so a runner can
+    catch one clear exception type. A severity outside 1-5 is clamped.
+    """
+    if not isinstance(raw, dict):
+        raise ValueError(f"Model output must be a JSON object, got {type(raw).__name__}")
+    value = raw.get("risk_severity")
+    try:
+        if isinstance(value, bool) or value is None:
+            raise TypeError
+        severity = int(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"Model output has no usable integer risk_severity: {value!r}") from None
     severity = min(5, max(1, severity))
     domains = _clean_label_list(raw.get("risk_domains"), HARM_DOMAINS, NO_MATERIAL_HARM)
     drivers = _clean_label_list(raw.get("risk_drivers"), RISK_DRIVERS, NO_MATERIAL_RISK)

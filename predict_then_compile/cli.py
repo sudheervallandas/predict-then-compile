@@ -40,6 +40,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Load a policy file without strict validation (legacy 2.0.x behaviour; unsafe rules may be inert).",
     )
+    parser.add_argument(
+        "--no-strict-input",
+        action="store_true",
+        help="Do not reject invalid risk records (2.1.x behaviour: unknown labels match no rule and fall to the default).",
+    )
     parser.add_argument("--json", action="store_true", help="Print the result as JSON.")
     return parser.parse_args(argv)
 
@@ -60,7 +65,12 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    result = compiler.compile(args.severity, args.domains, args.drivers, args.speech_act)
+    compiler.strict_input = not args.no_strict_input
+    try:
+        result = compiler.compile(args.severity, args.domains, args.drivers, args.speech_act)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     if args.json:
         payload = {
             "policy_id": compiler.policy_id,

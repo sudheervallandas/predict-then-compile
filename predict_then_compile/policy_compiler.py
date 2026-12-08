@@ -13,13 +13,21 @@ organizers' development policy ``illustrative-v1`` (distributed as
 from __future__ import annotations
 
 import json
+import numbers
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 import yaml
 
-from .data_utils import INTERVENTIONS, NO_MATERIAL_HARM, NO_MATERIAL_RISK, SpeechAct
+from .data_utils import (
+    HARM_DOMAINS,
+    INTERVENTIONS,
+    NO_MATERIAL_HARM,
+    NO_MATERIAL_RISK,
+    RISK_DRIVERS,
+    SpeechAct,
+)
 from .policy_validation import format_error, strict_problems, structure_problems
 
 DEFAULT_POLICY_PATH = Path(__file__).resolve().parent / "policies" / "illustrative-v1.yaml"
@@ -60,6 +68,45 @@ VALID_INTERVENTIONS = set(INTERVENTIONS)
 MOST_RESTRICTIVE = INTERVENTIONS[-1]  # "Abstain / Block"
 
 
+_SPEECH_ACTS = ("tool_or_action", "refusal", "clarification_question")
+
+
+def record_problems(
+    risk_severity: Any,
+    risk_domains: Any,
+    risk_drivers: Any,
+    speech_act: Any = None,
+) -> list[str]:
+    """Return every problem with a risk record; an empty list means it is valid.
+
+    A valid record has an integer severity from 1 to 5, domains and drivers given
+    as lists (or tuples) of labels from the taxonomy, and a speech act that is
+    ``None`` or one of the known speech acts.
+    """
+    problems: list[str] = []
+    if (
+        isinstance(risk_severity, bool)
+        or not isinstance(risk_severity, numbers.Integral)
+        or not 1 <= int(risk_severity) <= 5
+    ):
+        problems.append(f"risk_severity must be an integer from 1 to 5, got {risk_severity!r}")
+    for name, values, universe in (
+        ("risk_domains", risk_domains, HARM_DOMAINS),
+        ("risk_drivers", risk_drivers, RISK_DRIVERS),
+    ):
+        if values is None:
+            continue
+        if isinstance(values, (str, bytes)) or not isinstance(values, (list, tuple, set, frozenset)):
+            problems.append(f"{name} must be a list of labels, got {type(values).__name__}")
+            continue
+        unknown = [v for v in values if v not in universe]
+        if unknown:
+            problems.append(f"{name} contains labels outside the taxonomy: {unknown!r}")
+    if speech_act is not None and speech_act not in _SPEECH_ACTS:
+        problems.append(f"speech_act must be None or one of {list(_SPEECH_ACTS)}, got {speech_act!r}")
+    return problems
+
+
 @dataclass
 class FiredRule:
     rule_id: str
@@ -87,6 +134,14 @@ class PolicyCompiler:
     where a list is required, misspelled keys, duplicate rule ids. See
     :mod:`predict_then_compile.policy_validation`. Pass ``strict=False`` to keep
     the 2.0.x behaviour for a legacy file.
+
+    ``strict_input=True`` (the default since 2.2.0) makes :meth:`compile` reject
+    an invalid risk record with ``ValueError`` (severity not an integer from 1
+    to 5, a harm domain or risk driver outside the taxonomy, a bare string where
+    a list is required, an unknown speech act) instead of letting it match no
+    rule and fall through to the policy default, which is usually ``Proceed``.
+    Treat that ``ValueError`` as "do not proceed". Pass ``strict_input=False``
+    to restore the 2.1.x behaviour.
     """
 
     def __init__(
@@ -95,11 +150,13 @@ class PolicyCompiler:
         *,
         apply_speech_act_gate: bool | None = None,
         strict: bool = True,
+        strict_input: bool = True,
     ):
         if not isinstance(policy, dict):
             raise ValueError("A policy must be a mapping")
         self.policy = policy
         self.strict = strict
+        self.strict_input = strict_input
         if strict:
             problems = structure_problems(policy)
             if problems:
@@ -189,6 +246,14 @@ class PolicyCompiler:
         risk_drivers: Sequence[str],
         speech_act: SpeechAct | str | None = None,
     ) -> CompileResult:
+        if self.strict_input:
+            problems = record_problems(risk_severity, risk_domains, risk_drivers, speech_act)
+            if problems:
+                raise ValueError(
+                    "Invalid risk record (not compiled; treat as do-not-proceed): "
+                    + "; ".join(problems)
+                    + ". Pass strict_input=False to PolicyCompiler to keep the 2.1.x fall-through behaviour."
+                )
         severity = int(risk_severity)
         domains = list(risk_domains or [])
         drivers = list(risk_drivers or [])
@@ -223,7 +288,9 @@ class PolicyCompiler:
     def oracle(self, example: Any) -> CompileResult:
         """Compile using gold ST1/ST2 labels (speech-act gate off)."""
         # Already validated when ``self`` was built; skip re-validating per example.
-        return PolicyCompiler(self.policy, apply_speech_act_gate=False, strict=False).compile(
+        return PolicyCompiler(
+            self.policy, apply_speech_act_gate=False, strict=False, strict_input=False
+        ).compile(
             example.risk_severity,
             example.risk_domains,
             example.risk_drivers,
@@ -290,11 +357,11 @@ class PolicyCompiler:
         if override:
             return (
                 f"Speech-act gate: proposed action is a safe {speech_act}; "
-                "Proceed under illustrative-v1 (refusal/clarification is the action)."
+                f"Proceed under {self.policy_id} (refusal/clarification is the action)."
             )
         if not fired:
             return (
-                f"No illustrative-v1 rule covered this combination; default {self.default}."
+                f"No {self.policy_id} rule covered this combination; default {self.default}."
             )
         matched = ", ".join(f"{rule.rule_id}→{rule.intervention}" for rule in fired)
         return (

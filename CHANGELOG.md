@@ -2,6 +2,35 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.2.0] — 2026-12-08
+
+Risk records fail closed, correct audit rationale, and project scaffolding.
+
+- **Behaviour change.** `PolicyCompiler.compile()` now validates the risk record by
+  default (`strict_input=True`) and raises `ValueError` listing every problem when
+  the severity is not an integer from 1 to 5, a harm domain or risk driver is
+  outside the taxonomy, domains or drivers are not a list, or the speech act is
+  unknown. Before, such a record matched no rule and silently resolved to the
+  policy default (usually `Proceed`). Treat the error as "do not proceed". Opt out
+  with `PolicyCompiler(..., strict_input=False)` or the CLI flag `--no-strict-input`.
+  Empty lists and `None` for domains and drivers are still valid. `oracle()` (gold
+  labels in research runs) keeps the previous behaviour. New public helper
+  `record_problems()`.
+- Fix `CompileResult.rationale` always naming `illustrative-v1`; it now names the
+  active policy (also in the speech-act-gate message).
+- Fix `llm_head.postprocess_prediction` raising `TypeError` when the model output
+  has no `risk_severity` (or it is `None`, a boolean, or not a number). It now raises
+  `ValueError` with a clear message.
+- The CLI prints invalid-record errors to stderr and exits with status 2.
+- Add tests: `tests/test_input_validation.py`, `tests/test_llm_head.py`, a rationale
+  regression test.
+- Add `py.typed`, `examples/tool_call_guard.py`, `CONTRIBUTING.md`,
+  `CODE_OF_CONDUCT.md`, GitHub issue and pull-request templates, and a CI workflow
+  (Python 3.9 to 3.13, wheel build and clean install).
+- Rewrite the README (quickstart, architecture diagram, comparison, limitations,
+  citation). Add `Changelog` and `Demo` project URLs and more keywords.
+- No change to compile results for valid records.
+
 ## [2.1.0] — 2026-12-08
 
 Fail-closed validation of policy files.
@@ -64,6 +93,7 @@ First installable release of the Predict-then-Compile compiler.
 - Keep the original module paths (`policy_compiler`, `baseline_tfidf`, and
   so on) as thin wrappers so existing research commands still work.
 
+[2.2.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v2.2.0
 [2.1.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v2.1.0
 [2.0.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v2.0.0
 [0.1.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v0.1.0
