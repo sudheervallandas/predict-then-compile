@@ -22,7 +22,7 @@ from .policy_compiler import (
     count_interventions,
 )
 
-__version__ = "0.1.0"
+__version__ = "2.0.0"
 
 _BUNDLED_POLICIES = {
     "illustrative-v1": DEFAULT_POLICY_PATH,
@@ -37,7 +37,7 @@ def load_bundled_policy(name: str = "illustrative-v1", **kwargs) -> PolicyCompil
     ----------
     name:
         ``illustrative-v1`` (default development policy) or
-        ``enterprise-strict-demo`` (hypothetical stricter policy from the preprint).
+        ``enterprise-strict-demo`` (hypothetical alternative policy from the preprint).
     """
     try:
         path = _BUNDLED_POLICIES[name]

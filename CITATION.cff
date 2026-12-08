@@ -1,11 +1,13 @@
 cff-version: 1.2.0
 message: If you use this software, please cite the preprint below (and this repository).
 type: software
-title: "Predict-then-Compile: Deterministic Policy Compilation for Auditable, Policy-Swappable Guardrails on AI Agent Actions"
-version: 0.1.0
-date-released: 2026-12-02
+title: "Predict-then-Compile"
+version: 2.0.0
+date-released: 2026-12-07
 license: Apache-2.0
 repository-code: "https://github.com/sudheervallandas/predict-then-compile"
+doi: "10.5281/zenodo.24619315"
+url: "https://doi.org/10.5281/zenodo.24619315"
 authors:
   - family-names: Vallandas
     given-names: Sudheer Kumar
@@ -22,9 +24,12 @@ keywords:
 abstract: >
   A two-stage guardrail for tool-using AI agents: a statistical head predicts a
   typed risk record, and a deterministic compiler applies a versioned YAML
-  policy to produce an auditable intervention. This repository contains the
-  compiler, perception-head runners, and the illustrative plus hypothetical
-  policies used in the preprint. It does not include the AgentRisk dataset.
+  policy to produce an auditable intervention. Policy loading is fail-closed:
+  a rule outcome missing from the policy priority list is rejected at load
+  time and resolves to the most restrictive intervention at runtime. This
+  repository contains the compiler, perception-head runners, the dependability
+  analyses, and the illustrative plus hypothetical alternative policies used in
+  the preprint. It does not include the AgentRisk dataset.
 preferred-citation:
   type: article
   title: "Predict-then-Compile: Deterministic Policy Compilation for Auditable, Policy-Swappable Guardrails on AI Agent Actions"
@@ -32,8 +37,10 @@ preferred-citation:
     - family-names: Vallandas
       given-names: Sudheer Kumar
       orcid: "https://orcid.org/0009-0007-6496-8618"
+      affiliation: "Independent Researcher"
   year: 2026
   journal: Preprint
-  doi: "10.5281/zenodo.24619316"
-  url: "https://doi.org/10.5281/zenodo.24619316"
-  notes: "Development-phase results only. Official AgentRisk evaluation runs 10-31 January 2027 and is not reported in v1."
+  version: "v2"
+  doi: "10.5281/zenodo.24619315"
+  url: "https://doi.org/10.5281/zenodo.24619315"
+  notes: "Concept DOI for all versions; resolves to the latest version (v2, 10.5281/zenodo.24908121). Development-phase results only. Official AgentRisk evaluation runs 10-31 January 2027 and is not reported."

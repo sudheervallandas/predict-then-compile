@@ -2,7 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [2.0.0] — 2026-12-07
+
+Code release aligned with version 2 of the preprint
+(concept DOI [10.5281/zenodo.24619315](https://doi.org/10.5281/zenodo.24619315),
+v2 DOI [10.5281/zenodo.24908121](https://doi.org/10.5281/zenodo.24908121)).
 
 - Fail closed when a rule outcome is missing from the policy `priority` list:
   loading raises `ValueError`, and a runtime backstop returns
@@ -11,6 +15,12 @@ All notable changes to this project are documented in this file.
 - Add `analysis/dsn_analyses.py` for the exhaustive policy-diff and
   fault-injection analyses used in the DSN 2027 Industry Track draft and
   the preprint v2 correction.
+- Cite the concept DOI `10.5281/zenodo.24619315` in `CITATION.cff`, the README
+  "Cite this" section, and the DOI badge (previously the v1 version DOI
+  `10.5281/zenodo.24619316`).
+- Describe `enterprise-strict-demo` as an alternative policy rather than a
+  "stricter" one, matching the preprint v2 correction.
+- Include `tests/` in the source distribution.
 
 ## [0.1.0] — 2026-12-02
 
@@ -24,4 +34,6 @@ First installable release of the Predict-then-Compile compiler.
 - Keep the original module paths (`policy_compiler`, `baseline_tfidf`, and
   so on) as thin wrappers so existing research commands still work.
 
+[2.0.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v2.0.0
 [0.1.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v0.1.0
+

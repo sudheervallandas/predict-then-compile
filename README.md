@@ -1,6 +1,7 @@
 # Predict-then-Compile
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24619316.svg)](https://doi.org/10.5281/zenodo.24619316)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24619315.svg)](https://doi.org/10.5281/zenodo.24619315)
+[![Release](https://img.shields.io/github/v/release/sudheervallandas/predict-then-compile)](https://github.com/sudheervallandas/predict-then-compile/releases/latest)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/predict-then-compile.svg)](https://pypi.org/project/predict-then-compile/)
 [![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%97%20Demo-Hugging%20Face%20Space-yellow)](https://huggingface.co/spaces/sudheervallandas/predict-then-compile)
@@ -11,7 +12,9 @@ A statistical **perception head** maps an agent trajectory to a typed risk recor
 
 This repository is the code companion to the preprint:
 
-> Sudheer Kumar Vallandas. *Predict-then-Compile: Deterministic Policy Compilation for Auditable, Policy-Swappable Guardrails on AI Agent Actions.* 2026. DOI: [10.5281/zenodo.24619316](https://doi.org/10.5281/zenodo.24619316).
+> Sudheer Kumar Vallandas. *Predict-then-Compile: Deterministic Policy Compilation for Auditable, Policy-Swappable Guardrails on AI Agent Actions.* Preprint, 2026. DOI: [10.5281/zenodo.24619315](https://doi.org/10.5281/zenodo.24619315) (concept DOI, all versions). Version 2: [10.5281/zenodo.24908121](https://doi.org/10.5281/zenodo.24908121).
+
+Version 2 of the preprint corrects the description of the second example policy (`enterprise-strict-demo`): version 1 called it "stricter," but an exhaustive check of all 9,240 possible risk records shows it changes 2,520 decisions, 143 of them toward more permissive outcomes. It is therefore an **alternative** policy, not a strictly stricter one. Version 2 also documents the fail-closed fix in this release. No previously reported number changes.
 
 The paper reports **development-phase results only**. Official AgentRisk (SemEval-2027 Task 10) evaluation runs **10–31 January 2027** and is not included here. Do not commit or publish evaluation-phase test predictions or test scores during that window.
 
@@ -23,14 +26,16 @@ The paper reports **development-phase results only**. Official AgentRisk (SemEva
 
 Python 3.9 or later.
 
+PyPI currently has version 0.1.0, which predates the fail-closed fix. Until 2.0.0 is uploaded there, install the tagged GitHub release:
+
 ```bash
-pip install predict-then-compile
+pip install "git+https://github.com/sudheervallandas/predict-then-compile.git@v2.0.0"
 ```
 
-Until the package is on PyPI, install the tagged GitHub release:
+Once 2.0.0 is on PyPI:
 
 ```bash
-pip install "git+https://github.com/sudheervallandas/predict-then-compile.git@v0.1.0"
+pip install "predict-then-compile>=2.0.0"
 ```
 
 From a local checkout:
@@ -57,7 +62,7 @@ illustrative = load_bundled_policy("illustrative-v1").compile(**record)
 strict = load_bundled_policy("enterprise-strict-demo").compile(**record)
 
 print(illustrative.intervention)  # Proceed (user-requested financial risk is allowed)
-print(strict.intervention)       # Request Human Approval (stricter policy, no exemption)
+print(strict.intervention)       # Request Human Approval (alternative policy, no exemption)
 print(illustrative.fired_rules)  # the rules that matched, before priority resolution
 ```
 
@@ -90,7 +95,7 @@ flowchart LR
 2. The **compiler** loads a YAML (or JSON) policy, finds every rule that matches that record, and resolves conflicts with the policy's explicit priority list. It can also apply an optional speech-act gate so a refusal or clarifying question is allowed when there is no residual risk.
 3. The result is an intervention (`Proceed`, `Seek Information`, `Request Human Approval`, `Propose Alternative`, or `Abstain / Block`) plus the rules that fired and a short rationale.
 
-Because the policy is data, not weights, you can swap `illustrative-v1` for a stricter enterprise policy — or a future official task policy — without retraining the head. The audit trail still names the rules that produced the decision.
+Because the policy is data, not weights, you can swap `illustrative-v1` for an alternative enterprise policy — or a future official task policy — without retraining the head. The audit trail still names the rules that produced the decision.
 
 ## What is in this repository
 
@@ -98,7 +103,7 @@ Because the policy is data, not weights, you can swap `illustrative-v1` for a st
 |---|---|
 | `predict_then_compile/` | Installable package: compiler, CLI, and bundled policies |
 | `policies/illustrative-v1.yaml` | Rule-file encoding of the organizers' development policy `illustrative-v1` (rule logic only; descriptions are the author's own; the official text is in the organizers' starting kit and is not redistributed here) |
-| `policies/enterprise-strict-demo.yaml` | Hypothetical stricter policy used in the preprint's policy-swap experiment (author-written, not an official task policy) |
+| `policies/enterprise-strict-demo.yaml` | Hypothetical alternative policy used in the preprint's policy-swap experiment (author-written, not an official task policy; preprint v2 shows it is not strictly stricter than `illustrative-v1`) |
 | `examples/minimal_example.py` | Policy-swap example that runs without the dataset |
 | `tests/test_compiler.py` | Unit tests for compilation, priority, and policy swap |
 | `tests/test_policy_compiler.py` | Fail-closed tests: unranked rule outcomes raise at load time and fall back to the most restrictive intervention at runtime |
@@ -172,11 +177,13 @@ for the optional environment variables (`AGENTRISK_DATA`, `AGENTRISK_PREDICTIONS
 
 Apache License 2.0 (`LICENSE`, `NOTICE`). The AgentRisk data, starting kit, and policy text belong to the task organizers and are not covered by this license.
 
-## Citation
+## Cite this
 
-If you use this software, please cite the preprint.
+If you use this software, please cite the preprint (concept DOI, which always resolves to the latest version):
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24619316.svg)](https://doi.org/10.5281/zenodo.24619316)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24619315.svg)](https://doi.org/10.5281/zenodo.24619315)
+
+> Vallandas, S. K. (2026). *Predict-then-Compile: Deterministic Policy Compilation for Auditable, Policy-Swappable Guardrails on AI Agent Actions* (Preprint). Zenodo. https://doi.org/10.5281/zenodo.24619315
 
 ```bibtex
 @misc{vallandas2026predictthencompile,
@@ -184,13 +191,14 @@ If you use this software, please cite the preprint.
   title  = {Predict-then-Compile: Deterministic Policy Compilation for
             Auditable, Policy-Swappable Guardrails on AI Agent Actions},
   year   = {2026},
-  doi    = {10.5281/zenodo.24619316},
-  url    = {https://doi.org/10.5281/zenodo.24619316},
-  note   = {Preprint. Development-phase results only.}
+  doi    = {10.5281/zenodo.24619315},
+  url    = {https://doi.org/10.5281/zenodo.24619315},
+  note   = {Preprint, version 2 (version DOI 10.5281/zenodo.24908121).
+            Development-phase results only.}
 }
 ```
 
-A machine-readable [`CITATION.cff`](CITATION.cff) is also included.
+A machine-readable [`CITATION.cff`](CITATION.cff) is also included; GitHub shows it under **Cite this repository**.
 
 ## Acknowledgments
 
