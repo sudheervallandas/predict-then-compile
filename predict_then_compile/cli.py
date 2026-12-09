@@ -72,17 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if args.json:
-        payload = {
-            "policy_id": compiler.policy_id,
-            "intervention": result.intervention,
-            "speech_act_override": result.speech_act_override,
-            "rationale": result.rationale,
-            "fired_rules": [
-                {"rule_id": rule.rule_id, "intervention": rule.intervention, "description": rule.description}
-                for rule in result.fired_rules
-            ],
-        }
-        json.dump(payload, sys.stdout, indent=2)
+        json.dump(result.to_dict(), sys.stdout, indent=2)
         sys.stdout.write("\n")
     else:
         print(f"Policy:       {compiler.policy_id}")

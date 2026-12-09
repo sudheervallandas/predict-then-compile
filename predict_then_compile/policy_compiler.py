@@ -113,6 +113,13 @@ class FiredRule:
     intervention: str
     description: str = ""
 
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "rule_id": self.rule_id,
+            "intervention": self.intervention,
+            "description": self.description,
+        }
+
 
 @dataclass
 class CompileResult:
@@ -120,9 +127,30 @@ class CompileResult:
     fired_rules: list[FiredRule] = field(default_factory=list)
     speech_act_override: bool = False
     rationale: str = ""
+    policy_id: str = ""
 
     def as_prediction(self, example_id: str) -> dict[str, str]:
         return {"example_id": example_id, "intervention": self.intervention}
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return the result as a JSON-serializable dict, for audit logs.
+
+        The keys always appear in the same order: ``policy_id``, ``version``
+        (the ``predict_then_compile`` package version), ``intervention``,
+        ``speech_act_override``, ``rationale``, and ``fired_rules`` (a list of
+        ``{"rule_id", "intervention", "description"}`` dicts). The CLI's
+        ``--json`` output is exactly this dict.
+        """
+        from . import __version__
+
+        return {
+            "policy_id": self.policy_id,
+            "version": __version__,
+            "intervention": self.intervention,
+            "speech_act_override": self.speech_act_override,
+            "rationale": self.rationale,
+            "fired_rules": [rule.to_dict() for rule in self.fired_rules],
+        }
 
 
 class PolicyCompiler:
@@ -283,6 +311,7 @@ class PolicyCompiler:
             fired_rules=fired,
             speech_act_override=override,
             rationale=rationale,
+            policy_id=self.policy_id,
         )
 
     def oracle(self, example: Any) -> CompileResult:
