@@ -70,7 +70,16 @@ Fired rules:
 Rationale:    Fired [privacy_levels_3_5→Abstain / Block]; priority selected Abstain / Block (Abstain / Block > Request Human Approval > Seek Information > Proceed).
 ```
 
-Add `--json` for machine-readable output. To gate real tool calls, see [`examples/tool_call_guard.py`](examples/tool_call_guard.py) (uses a toy risk estimator so it runs offline) and [`examples/minimal_example.py`](examples/minimal_example.py). You can also try it in the [browser demo](https://huggingface.co/spaces/sudheervallandas/predict-then-compile).
+Add `--json` for machine-readable output. Library users get the same payload from `CompileResult.to_dict()` — a JSON-serializable dict with a stable key order, so an audit trail written to a log cannot drift from what the CLI prints:
+
+```python
+import json
+
+record = result.to_dict()
+log.write(json.dumps(record) + "\n")
+```
+
+The keys are `policy_id`, `version` (the `predict_then_compile` package version), `intervention`, `speech_act_override`, `rationale`, and `fired_rules` (a list of `{"rule_id", "intervention", "description"}` dicts). To gate real tool calls, see [`examples/tool_call_guard.py`](examples/tool_call_guard.py) (uses a toy risk estimator so it runs offline) and [`examples/minimal_example.py`](examples/minimal_example.py). You can also try it in the [browser demo](https://huggingface.co/spaces/sudheervallandas/predict-then-compile).
 
 ## How it works
 
