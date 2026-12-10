@@ -1,0 +1,10 @@
+# Minimal NeMo Guardrails config. The only rail is the Predict-then-Compile
+# policy check, wired as an input rail. No `models:` block is needed for the
+# offline demo (run_demo.py binds a scripted fake LLM); add your own `models:`
+# entry for real use.
+colang_version: "1.0"
+
+rails:
+  input:
+    flows:
+      - ptc check tool request

@@ -81,6 +81,8 @@ log.write(json.dumps(record) + "\n")
 
 The keys are `policy_id`, `version` (the `predict_then_compile` package version), `intervention`, `speech_act_override`, `rationale`, and `fired_rules` (a list of `{"rule_id", "intervention", "description"}` dicts). To gate real tool calls, see [`examples/tool_call_guard.py`](examples/tool_call_guard.py) (uses a toy risk estimator so it runs offline) and [`examples/minimal_example.py`](examples/minimal_example.py). You can also try it in the [browser demo](https://huggingface.co/spaces/sudheervallandas/predict-then-compile).
 
+For a longer walkthrough with your own policy file, see the [5-minute quickstart](docs/QUICKSTART.md).
+
 ## How it works
 
 ```mermaid
@@ -135,7 +137,8 @@ Predict-then-Compile is complementary to the others: a classifier or LLM judge c
 | `predict_then_compile/` | Installable package: compiler, strict policy validation, CLI, bundled policies |
 | `policies/illustrative-v1.yaml` | Rule-file encoding of the AgentRisk development policy `illustrative-v1` (rule logic only; the official text is in the organizers' starting kit and is not redistributed) |
 | `policies/enterprise-strict-demo.yaml` | Hypothetical alternative policy from the preprint's policy-swap experiment. It is an alternative, not a strictly stricter policy |
-| `examples/` | Offline examples: policy swap, and gating tool calls |
+| `examples/` | Offline examples: policy swap, gating tool calls, and integrations with NeMo Guardrails, LangChain/LangGraph and MCP |
+| `docs/QUICKSTART.md` | 5-minute quickstart: write a policy, compile a decision, swap the policy, see it fail closed |
 | `tests/` | Unit tests for compilation, priority, fail-closed behavior, and strict validation |
 | `baseline_tfidf.py`, `llm_head.py`, `run_gemini_dev.py` | Research perception heads and runners for the preprint case study |
 | `hf-space/`, `hf-space-static/` | Browser demo |

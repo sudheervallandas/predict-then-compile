@@ -1,0 +1,13 @@
+define bot refuse tool request
+  "I can't run that tool call: it was blocked by the guardrail policy."
+
+define bot ask for tool approval
+  "That tool call needs approval or more information before it can run."
+
+# Input rail: look at the proposed tool call, ask the Predict-then-Compile
+# policy what to do, and stop unless the decision is Proceed.
+define subflow ptc check tool request
+  $outcome = execute ptc_check_tool_call
+  if $outcome.is_blocked
+    bot refuse tool request
+    stop

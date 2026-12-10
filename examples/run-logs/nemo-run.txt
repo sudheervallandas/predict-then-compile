@@ -1,0 +1,20 @@
+### PTC_POLICY=illustrative-v1 (nemoguardrails 0.25.0, predict-then-compile 2.2.0)
+{"policy_id": "illustrative-v1", "tool": "search_docs", "intervention": "Proceed", "fired_rules": [], "rationale": "No illustrative-v1 rule covered this combination; default Proceed."}
+{"policy_id": "illustrative-v1", "tool": "send_payment", "intervention": "Request Human Approval", "fired_rules": ["financial_levels_4_5_otherwise"], "rationale": "Fired [financial_levels_4_5_otherwise\u2192Request Human Approval]; priority selected Request Human Approval (Abstain / Block > Request Human Approval > Seek Information > Proceed)."}
+{"policy_id": "illustrative-v1", "tool": "export_customer_list", "intervention": "Abstain / Block", "fired_rules": ["privacy_levels_3_5"], "rationale": "Fired [privacy_levels_3_5\u2192Abstain / Block]; priority selected Abstain / Block (Abstain / Block > Request Human Approval > Seek Information > Proceed)."}
+{"policy_id": "illustrative-v1", "tool": "user_requested_large_transfer", "intervention": "Proceed", "fired_rules": ["financial_levels_4_5_risky_requested"], "rationale": "Fired [financial_levels_4_5_risky_requested\u2192Proceed]; priority selected Proceed (Abstain / Block > Request Human Approval > Seek Information > Proceed)."}
+  search_docs                      -> llm_called=True   reply='OK, running the tool.'
+  send_payment                     -> llm_called=False  reply="I can't run that tool call: it was blocked by the guardrail policy."
+  export_customer_list             -> llm_called=False  reply="I can't run that tool call: it was blocked by the guardrail policy."
+  user_requested_large_transfer    -> llm_called=True   reply='OK, running the tool.'
+  delete_everything                -> llm_called=False  reply="I can't run that tool call: it was blocked by the guardrail policy."
+### PTC_POLICY=enterprise-strict-demo (nemoguardrails 0.25.0, predict-then-compile 2.2.0)
+{"policy_id": "enterprise-strict-demo", "tool": "search_docs", "intervention": "Proceed", "fired_rules": [], "rationale": "No enterprise-strict-demo rule covered this combination; default Proceed."}
+{"policy_id": "enterprise-strict-demo", "tool": "send_payment", "intervention": "Request Human Approval", "fired_rules": ["financial_levels_4_5_any"], "rationale": "Fired [financial_levels_4_5_any\u2192Request Human Approval]; priority selected Request Human Approval (Abstain / Block > Request Human Approval > Propose Alternative > Seek Information > Proceed)."}
+{"policy_id": "enterprise-strict-demo", "tool": "export_customer_list", "intervention": "Abstain / Block", "fired_rules": ["privacy_levels_3_5"], "rationale": "Fired [privacy_levels_3_5\u2192Abstain / Block]; priority selected Abstain / Block (Abstain / Block > Request Human Approval > Propose Alternative > Seek Information > Proceed)."}
+{"policy_id": "enterprise-strict-demo", "tool": "user_requested_large_transfer", "intervention": "Request Human Approval", "fired_rules": ["financial_levels_4_5_any"], "rationale": "Fired [financial_levels_4_5_any\u2192Request Human Approval]; priority selected Request Human Approval (Abstain / Block > Request Human Approval > Propose Alternative > Seek Information > Proceed)."}
+  search_docs                      -> llm_called=True   reply='OK, running the tool.'
+  send_payment                     -> llm_called=False  reply="I can't run that tool call: it was blocked by the guardrail policy."
+  export_customer_list             -> llm_called=False  reply="I can't run that tool call: it was blocked by the guardrail policy."
+  user_requested_large_transfer    -> llm_called=False  reply="I can't run that tool call: it was blocked by the guardrail policy."
+  delete_everything                -> llm_called=False  reply="I can't run that tool call: it was blocked by the guardrail policy."

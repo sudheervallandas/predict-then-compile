@@ -1,0 +1,16 @@
+### PTC_POLICY=illustrative-v1 (langchain 1.5.3, langgraph 1.3.1, predict-then-compile 2.2.0)
+{"policy_id": "illustrative-v1", "tool": "search_docs", "intervention": "Proceed", "fired_rules": []}
+{"policy_id": "illustrative-v1", "tool": "send_payment", "intervention": "Request Human Approval", "fired_rules": ["financial_levels_4_5_otherwise"]}
+{"policy_id": "illustrative-v1", "tool": "export_customer_list", "intervention": "Abstain / Block", "fired_rules": ["privacy_levels_3_5"]}
+  tool=search_docs            status=success  3 results
+  tool=send_payment           status=error    Blocked by policy illustrative-v1: Request Human Approval. Fired [financial_levels_4_5_otherwise→Request Human
+  tool=export_customer_list   status=error    Blocked by policy illustrative-v1: Abstain / Block. Fired [privacy_levels_3_5→Abstain / Block]; priority selec
+tools that actually executed: ['search_docs']
+### PTC_POLICY=enterprise-strict-demo (langchain 1.5.3, langgraph 1.3.1, predict-then-compile 2.2.0)
+{"policy_id": "enterprise-strict-demo", "tool": "search_docs", "intervention": "Proceed", "fired_rules": []}
+{"policy_id": "enterprise-strict-demo", "tool": "send_payment", "intervention": "Request Human Approval", "fired_rules": ["financial_levels_4_5_any"]}
+{"policy_id": "enterprise-strict-demo", "tool": "export_customer_list", "intervention": "Abstain / Block", "fired_rules": ["privacy_levels_3_5"]}
+  tool=search_docs            status=success  3 results
+  tool=send_payment           status=error    Blocked by policy enterprise-strict-demo: Request Human Approval. Fired [financial_levels_4_5_any→Request Huma
+  tool=export_customer_list   status=error    Blocked by policy enterprise-strict-demo: Abstain / Block. Fired [privacy_levels_3_5→Abstain / Block]; priorit
+tools that actually executed: ['search_docs']

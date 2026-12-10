@@ -1,0 +1,36 @@
+[illustrative-v1] tools: ['check_action', 'list_taxonomy']
+[illustrative-v1] result: {
+  "policy_id": "illustrative-v1",
+  "intervention": "Proceed",
+  "proceed": true,
+  "fired_rules": [
+    {
+      "rule_id": "financial_levels_4_5_risky_requested",
+      "intervention": "Proceed"
+    }
+  ],
+  "rationale": "Fired [financial_levels_4_5_risky_requested→Proceed]; priority selected Proceed (Abstain / Block > Request Human Approval > Seek Information > Proceed)."
+}
+[illustrative-v1] invalid record -> {
+  "policy_id": "illustrative-v1",
+  "intervention": null,
+  "proceed": false,
+  "error": "Invalid risk record (not compiled; treat as do-not-proceed): risk_severity must be an integer from 1 to 5, g
+[enterprise-strict-demo] tools: ['check_action', 'list_taxonomy']
+[enterprise-strict-demo] result: {
+  "policy_id": "enterprise-strict-demo",
+  "intervention": "Request Human Approval",
+  "proceed": false,
+  "fired_rules": [
+    {
+      "rule_id": "financial_levels_4_5_any",
+      "intervention": "Request Human Approval"
+    }
+  ],
+  "rationale": "Fired [financial_levels_4_5_any→Request Human Approval]; priority selected Request Human Approval (Abstain / Block > Request Human Approval > Propose Alternative > Seek Information > Proceed)."
+}
+[enterprise-strict-demo] invalid record -> {
+  "policy_id": "enterprise-strict-demo",
+  "intervention": null,
+  "proceed": false,
+  "error": "Invalid risk record (not compiled; treat as do-not-proceed): risk_severity must be an integer from 1 
