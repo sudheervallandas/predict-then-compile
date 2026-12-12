@@ -1,0 +1,72 @@
+"""CLI behaviour: unknown policy name, --speech-act gate, text output, bad flag value."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from predict_then_compile.cli import main as cli_main
+
+NO_HARM = "No Material Harm"
+NO_RISK = "No Material Risk"
+
+# A policy that blocks every record, with the speech-act gate on for refusals.
+GATE_POLICY = {
+    "policy_id": "gate-demo",
+    "default": "Proceed",
+    "priority": ["Abstain / Block", "Proceed"],
+    "speech_act_gate": {
+        "enabled": True,
+        "safe_acts": ["refusal"],
+        "residual_min_severity": 2,
+    },
+    "rules": [{"id": "always_block", "then": "Abstain / Block"}],
+}
+
+RECORD = ["--severity", "1", "--domains", NO_HARM, "--drivers", NO_RISK]
+
+
+@pytest.fixture
+def gate_policy_path(tmp_path):
+    path = tmp_path / "gate.json"
+    path.write_text(json.dumps(GATE_POLICY), encoding="utf-8")
+    return str(path)
+
+
+@pytest.mark.parametrize("extra", [[], ["--json"]])
+def test_unknown_policy_name_exits_2_with_error_on_stderr(capsys, extra):
+    assert cli_main(RECORD + ["--policy", "nope"] + extra) == 2
+    captured = capsys.readouterr()
+    assert "Unknown bundled policy 'nope'" in captured.err
+    assert captured.out == ""
+
+
+def test_speech_act_refusal_overrides_block_in_json(gate_policy_path, capsys):
+    args = RECORD + ["--policy", gate_policy_path, "--speech-act", "refusal", "--json"]
+    assert cli_main(args) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["intervention"] == "Proceed"
+    assert payload["speech_act_override"] is True
+
+
+@pytest.mark.parametrize("extra", [["--speech-act", "tool_or_action"], []])
+def test_other_speech_acts_and_no_speech_act_stay_blocked(gate_policy_path, capsys, extra):
+    args = RECORD + ["--policy", gate_policy_path, "--json"] + extra
+    assert cli_main(args) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["intervention"] == "Abstain / Block"
+    assert payload["speech_act_override"] is False
+
+
+def test_text_output_shows_override_line_only_when_gate_fired(gate_policy_path, capsys):
+    base = RECORD + ["--policy", gate_policy_path]
+    assert cli_main(base + ["--speech-act", "refusal"]) == 0
+    assert "Override:" in capsys.readouterr().out
+    assert cli_main(base + ["--speech-act", "tool_or_action"]) == 0
+    assert "Override:" not in capsys.readouterr().out
+
+
+def test_invalid_speech_act_value_is_rejected():
+    with pytest.raises(SystemExit) as excinfo:
+        cli_main(RECORD + ["--speech-act", "bogus"])
+    assert excinfo.value.code == 2
