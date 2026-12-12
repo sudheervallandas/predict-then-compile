@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "predict-then-compile"
-version = "2.2.0"
+version = "2.3.0"
 description = "Deterministic policy compilation for auditable, policy-swappable guardrails on AI agent actions."
 readme = "README.md"
 license = "Apache-2.0"
@@ -47,6 +47,9 @@ baseline = [
     "scikit-learn>=1.5",
     "joblib",
 ]
+mcp = [
+    "mcp>=2; python_version >= '3.10'",
+]
 dev = [
     "pytest>=7.0",
     "build",
@@ -64,6 +67,7 @@ DOI = "https://doi.org/10.5281/zenodo.24619315"
 
 [project.scripts]
 predict-then-compile = "predict_then_compile.cli:main"
+predict-then-compile-mcp = "predict_then_compile.mcp_server:main"
 
 [tool.setuptools.packages.find]
 include = ["predict_then_compile*"]

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.3.0] — 2026-12-11
+
+- Add `predict-then-compile-mcp`, an MCP server (stdio) with three tools: `check_action`
+  (typed risk record in, intervention + fired rules + rationale out), `list_taxonomy`, and
+  `validate_policy` (lint a policy file's text before deploying it). Install with
+  `pip install "predict-then-compile[mcp]"` (needs Python 3.10+ and the `mcp>=2` SDK).
+  Tests in `tests/test_mcp_server.py` (skipped when `mcp` is not installed).
+
 ## [2.2.0] — 2026-12-08
 
 Risk records fail closed, correct audit rationale, and project scaffolding.

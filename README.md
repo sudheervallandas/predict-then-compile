@@ -13,6 +13,17 @@ Predict-then-Compile splits a guardrail into two parts. A *perception head* (any
 
 > Status: alpha (`2.2.0`). The compiler is small and tested. The perception heads in this repository are research baselines, not production safety controls. See [Limitations](#limitations).
 
+## MCP server
+
+```bash
+pip install "predict-then-compile[mcp]"      # Python 3.10+, mcp>=2
+predict-then-compile-mcp                     # stdio; PTC_POLICY=enterprise-strict-demo or a .yaml path to change policy
+```
+
+Tools: `check_action` (decide on a proposed action), `list_taxonomy`, `validate_policy` (lint policy text).
+The server only decides; your host enforces. Any decision other than `Proceed`, and any error, means do not
+proceed. It makes no outbound network calls and writes no files. Tested over stdio only, with the `mcp` 2.3.0 SDK.
+
 ## Why this exists
 
 Most guardrails fold perception ("how risky is this action?") and policy ("what should we do about it?") into one model or one prompt. That makes three things hard:
