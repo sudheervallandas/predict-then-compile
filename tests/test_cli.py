@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from predict_then_compile import __version__
+
 import pytest
 
 from predict_then_compile.cli import main as cli_main
@@ -70,3 +72,10 @@ def test_invalid_speech_act_value_is_rejected():
     with pytest.raises(SystemExit) as excinfo:
         cli_main(RECORD + ["--speech-act", "bogus"])
     assert excinfo.value.code == 2
+
+
+def test_version_flag_prints_version_and_exits_0(capsys):
+    with pytest.raises(SystemExit) as excinfo:
+        cli_main(["--version"])
+    assert excinfo.value.code == 0
+    assert __version__ in capsys.readouterr().out
