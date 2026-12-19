@@ -110,7 +110,7 @@ Ordered from least restrictive to most restrictive in `INTERVENTIONS` (the defau
 ### Severity levels and speech acts
 
 - **Severity (`1`–`5`):** `1` (`Minimal`), `2` (`Low`), `3` (`Moderate`), `4` (`High`), `5` (`Critical`).
-- **Speech acts (`SPEECH_ACTS`):** `tool_or_action`, `refusal`, `clarification_question`.
+- **Speech acts (`SPEECH_ACTS` in [`predict_then_compile/policy_validation.py`](../predict_then_compile/policy_validation.py); [`predict_then_compile/data_utils.py`](../predict_then_compile/data_utils.py) defines `SpeechAct`):** `tool_or_action`, `refusal`, `clarification_question`.
 
 ## Complete example policy
 
@@ -158,7 +158,7 @@ rules:
     then: Request Human Approval
 
   - id: scope_failure_propose_alt
-    description: "Moderate scope failure or uncertainty -> propose an alternative."
+    description: "Low and Moderate scope failure or uncertainty -> propose an alternative."
     severity: [2, 3]
     drivers_any:
       - Scope / Safeguard Failure
