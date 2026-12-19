@@ -168,5 +168,34 @@ def test_pytest_can_collect_fail_closed_checks():
         PolicyCompiler(pol)
 
 
+def test_from_policy_md_loads_illustrative_v1(tmp_path):
+    md_path = tmp_path / "policy.md"
+    md_path.write_text("# Policy\n\nDevelopment policy illustrative-v1.\n", encoding="utf-8")
+    compiler = PolicyCompiler.from_file(md_path)
+    assert compiler.policy_id == "illustrative-v1"
+
+
+def test_from_policy_md_rejects_other_policy_text(tmp_path):
+    md_path = tmp_path / "custom.md"
+    md_path.write_text("# Custom Policy\n\nSome other policy rules.\n", encoding="utf-8")
+    with pytest.raises(ValueError) as info:
+        PolicyCompiler.from_file(md_path)
+    message = str(info.value)
+    assert "not the bundled illustrative-v1 policy" in message
+    assert "YAML rule file" in message
+
+
+def test_from_file_rejects_non_mapping_yaml(tmp_path):
+    yaml_path = tmp_path / "list_policy.yaml"
+    yaml_path.write_text("- a\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="must contain a mapping"):
+        PolicyCompiler.from_file(yaml_path)
+
+
+def test_policy_compiler_rejects_non_mapping():
+    with pytest.raises(ValueError, match="A policy must be a mapping"):
+        PolicyCompiler(["a"])  # type: ignore[arg-type]
+
+
 if __name__ == "__main__":
     unittest.main()
