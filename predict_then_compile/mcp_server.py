@@ -56,7 +56,7 @@ def check_action(
 
     risk_severity: integer 1 (minimal) to 5 (critical).
     risk_domains / risk_drivers: labels from the taxonomy (see list_taxonomy).
-    Returns the intervention, the fired rule ids and a rationale.
+    Returns the CLI audit record plus proceed=true only for Proceed.
     An invalid record returns proceed=false with an error message.
     """
     policy = _policy()
@@ -64,13 +64,7 @@ def check_action(
         result = policy.compile(risk_severity, risk_domains, risk_drivers, speech_act)
     except ValueError as exc:  # invalid record: refuse, and say why
         return {"policy_id": policy.policy_id, "intervention": None, "proceed": False, "error": str(exc)}
-    return {
-        "policy_id": policy.policy_id,
-        "intervention": result.intervention,
-        "proceed": result.intervention == "Proceed",
-        "fired_rules": [{"rule_id": r.rule_id, "intervention": r.intervention} for r in result.fired_rules],
-        "rationale": result.rationale,
-    }
+    return {**result.to_dict(), "proceed": result.intervention == "Proceed"}
 
 
 @mcp.tool()

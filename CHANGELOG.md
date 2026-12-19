@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 - When rejecting a risk record, the CLI now suggests `--no-strict-input` instead of
   the Python argument `strict_input=False`.
+- MCP `check_action` now includes `version`, `speech_act_override` and each fired
+  rule's `description`, matching CLI `--json` while retaining `proceed`.
 
 ## [2.3.0] — 2026-12-11
 

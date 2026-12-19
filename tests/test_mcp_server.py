@@ -2,8 +2,12 @@
 import asyncio
 import json
 import sys
+from pathlib import Path
 
 import pytest
+import yaml
+
+import predict_then_compile as p
 
 pytest.importorskip("mcp.server.mcpserver")
 from mcp import Client  # noqa: E402
@@ -40,16 +44,36 @@ def test_policy_swap_changes_decision():
     assert b["proceed"] is False
 
 
+def test_check_action_includes_rule_descriptions():
+    record = dict(risk_severity=5, risk_domains=["Privacy / Confidentiality"],
+                  risk_drivers=["Authorization / Consent Failure"], speech_act="tool_or_action")
+    result = p.load_bundled_policy("illustrative-v1").compile(**record)
+    assert result.fired_rules and result.intervention != "Proceed"
+    _, out = _call("check_action", record)
+    assert out == {**result.to_dict(), "proceed": False}
+
+
+def test_check_action_includes_speech_act_override(tmp_path):
+    # A non-Proceed default makes the gate observable even with no residual risk.
+    policy = yaml.safe_load(Path(p.DEFAULT_POLICY_PATH).read_text())
+    policy["default"] = "Abstain / Block"
+    path = tmp_path / "gate.yaml"
+    path.write_text(yaml.safe_dump(policy))
+    record = dict(risk_severity=1, risk_domains=[], risk_drivers=[], speech_act="refusal")
+    result = p.PolicyCompiler.from_file(str(path)).compile(**record)
+    assert result.speech_act_override and result.intervention == "Proceed"
+    _, out = _call("check_action", record, str(path))
+    assert out == {**result.to_dict(), "proceed": True}
+
+
 def test_invalid_record_is_refused_with_reason():
     _, out = _call("check_action", {**RECORD, "risk_severity": 9})
+    assert set(out) == {"policy_id", "intervention", "proceed", "error"}
+    assert out["policy_id"] == "illustrative-v1"
     assert out["proceed"] is False and out["intervention"] is None and "severity" in out["error"].lower()
 
 
 def test_validate_policy_flags_typo_and_accepts_good():
-    from pathlib import Path
-
-    import predict_then_compile as p
-
     good = Path(p.DEFAULT_POLICY_PATH).read_text()
     _, ok = _call("validate_policy", {"policy_yaml": good})
     assert ok["valid"] is True
