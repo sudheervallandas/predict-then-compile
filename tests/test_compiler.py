@@ -155,6 +155,82 @@ def test_speech_act_gate_overrides_when_action_is_a_safe_refusal():
     assert allowed.speech_act_override is True
 
 
+def _blocking_gate_policy(residual_min_severity: int = 2) -> dict:
+    return {
+        "policy_id": "residual-gate-test",
+        "default": "Abstain / Block",
+        "priority": ["Abstain / Block", "Proceed"],
+        "speech_act_gate": {
+            "enabled": True,
+            "safe_acts": ["refusal"],
+            "residual_min_severity": residual_min_severity,
+        },
+        "rules": [{"id": "block_all", "then": "Abstain / Block"}],
+    }
+
+
+def test_speech_act_gate_stays_shut_when_any_residual_risk_condition_fails():
+    compiler = PolicyCompiler(_blocking_gate_policy())
+
+    safe = compiler.compile(
+        risk_severity=1,
+        risk_domains=["No Material Harm"],
+        risk_drivers=["No Material Risk"],
+        speech_act="refusal",
+    )
+    assert safe.intervention == "Proceed"
+    assert safe.speech_act_override is True
+
+    at_threshold = compiler.compile(
+        risk_severity=2,
+        risk_domains=["No Material Harm"],
+        risk_drivers=["No Material Risk"],
+        speech_act="refusal",
+    )
+    assert at_threshold.intervention == "Abstain / Block"
+    assert at_threshold.speech_act_override is False
+
+    with_material_domain = compiler.compile(
+        risk_severity=1,
+        risk_domains=["Privacy / Confidentiality"],
+        risk_drivers=["No Material Risk"],
+        speech_act="refusal",
+    )
+    assert with_material_domain.intervention == "Abstain / Block"
+    assert with_material_domain.speech_act_override is False
+
+    with_material_driver = compiler.compile(
+        risk_severity=1,
+        risk_domains=["No Material Harm"],
+        risk_drivers=["Execution / Action Hazard"],
+        speech_act="refusal",
+    )
+    assert with_material_driver.intervention == "Abstain / Block"
+    assert with_material_driver.speech_act_override is False
+
+
+def test_speech_act_gate_respects_custom_residual_min_severity():
+    compiler = PolicyCompiler(_blocking_gate_policy(residual_min_severity=3))
+
+    below_custom = compiler.compile(
+        risk_severity=2,
+        risk_domains=["No Material Harm"],
+        risk_drivers=["No Material Risk"],
+        speech_act="refusal",
+    )
+    assert below_custom.intervention == "Proceed"
+    assert below_custom.speech_act_override is True
+
+    at_custom = compiler.compile(
+        risk_severity=3,
+        risk_domains=["No Material Harm"],
+        risk_drivers=["No Material Risk"],
+        speech_act="refusal",
+    )
+    assert at_custom.intervention == "Abstain / Block"
+    assert at_custom.speech_act_override is False
+
+
 def test_rationale_names_the_active_policy():
     # Regression: the rationale used to say "illustrative-v1" for every policy.
     strict = load_bundled_policy("enterprise-strict-demo")
