@@ -8,6 +8,9 @@ All notable changes to this project are documented in this file.
   from 1 to 5. Before, `[2]` crashed with a traceback, and values such as `2.5`, `true` or `0`
   loaded with a different threshold than the file says. With `strict=False`, a value that can't be
   read as a number is now a `ValueError` that names the setting.
+- The MCP server (and the standalone example server) now loads a `.json` policy file named by
+  `PTC_POLICY`, like the CLI and the GitHub Action. Before, the path was looked up as a bundled
+  policy name and every `check_action` call failed.
 
 ## [2.4.0] — 2026-12-22
 
