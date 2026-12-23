@@ -181,6 +181,84 @@ def test_cli_reports_bad_residual_min_severity_without_a_traceback(tmp_path, cap
     assert captured.out == ""
 
 
+REPEATED_IN_RULE = """policy_id: a
+default: Proceed
+rules:
+  - id: privacy_block
+    domains: ["Privacy / Confidentiality"]
+    severity: [3, 4, 5]
+    then: Abstain / Block
+    severity: [5]
+"""
+REPEATED_IN_JSON = """{
+  "policy_id": "a",
+  "rules": [
+    {"id": "ok", "then": "Proceed"},
+    {"id": "b", "severity": [3, 4, 5], "then": "Abstain / Block", "severity": [5]}
+  ]
+}"""
+
+
+@pytest.mark.parametrize(
+    "filename,text,expected",
+    [
+        ("rule.yaml", REPEATED_IN_RULE, "repeated key 'severity' in rule #1 (lines 6, 8)"),
+        ("top.yaml", "policy_id: a\nrules: []\npolicy_id: b\n", "repeated key 'policy_id' at the top level (lines 1, 3)"),
+        ("quoted.yml", "policy_id: a\nrules: []\n'policy_id': b\n", "repeated key 'policy_id' at the top level (lines 1, 3)"),
+        ("gate.yaml", "speech_act_gate:\n  enabled: false\n  enabled: true\n",
+         "repeated key 'enabled' in speech_act_gate (lines 2, 3)"),
+        ("rule.json", REPEATED_IN_JSON, "repeated key 'severity' in rule #2"),
+        ("top.json", '{"policy_id": "a", "rules": [], "policy_id": "b"}', "repeated key 'policy_id' at the top level"),
+    ],
+    ids=["yaml-rule", "yaml-top", "yaml-quoted", "yaml-gate", "json-rule", "json-top"],
+)
+def test_repeated_key_is_rejected_unless_strict_is_off(tmp_path, filename, text, expected):
+    path = tmp_path / filename
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError, match="failed strict validation") as info:
+        PolicyCompiler.from_file(path)
+    assert f"  - {expected}\n" in str(info.value)
+    PolicyCompiler.from_file(path, strict=False)
+
+
+def test_repeated_key_opt_out_keeps_the_last_value(tmp_path):
+    path = tmp_path / "rule.yaml"
+    path.write_text(REPEATED_IN_RULE, encoding="utf-8")
+    assert PolicyCompiler.from_file(path, strict=False).rules[0]["severity"] == [5]
+
+
+def test_every_repeated_key_is_reported(tmp_path):
+    path = tmp_path / "many.yaml"
+    path.write_text("policy_id: a\npolicy_id: b\n" + REPEATED_IN_RULE, encoding="utf-8")
+    with pytest.raises(ValueError, match=r"\(2 problems\)") as info:
+        PolicyCompiler.from_file(path)
+    assert "'policy_id' at the top level (lines 1, 2, 3)" in str(info.value)
+    assert "'severity' in rule #1 (lines 8, 10)" in str(info.value)
+
+
+def test_overriding_a_merged_key_is_not_a_repeat(tmp_path):
+    path = tmp_path / "merge.yaml"
+    path.write_text(
+        "rules:\n"
+        "  - &a {id: a, severity: [4], then: Proceed}\n"
+        "  - &b {<<: *a, id: b}\n"
+        "  - {<<: *b, id: c, severity: [5]}\n",
+        encoding="utf-8",
+    )
+    rules = PolicyCompiler.from_file(path).rules
+    assert [(r["id"], r["severity"]) for r in rules] == [("a", [4]), ("b", [4]), ("c", [5])]
+
+
+def test_cli_rejects_a_repeated_key(tmp_path, capsys):
+    path = tmp_path / "rule.yaml"
+    path.write_text(REPEATED_IN_RULE, encoding="utf-8")
+    args = ["--severity", "4", "--domains", "Privacy / Confidentiality", "--policy", str(path)]
+    assert cli_main(args) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("error:") and "repeated key 'severity' in rule #1" in err
+    assert cli_main(args + ["--no-strict"]) == 0
+
+
 def test_invalid_yaml_is_a_value_error(tmp_path):
     path = tmp_path / "broken.yaml"
     path.write_text("policy_id: x\nrules: [1, 2\n", encoding="utf-8")

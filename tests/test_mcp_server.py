@@ -112,3 +112,9 @@ def test_validate_policy_names_a_bad_residual_min_severity(value):
     assert out["valid"] is False
     assert len(out["problems"]) == 1
     assert "speech_act_gate.residual_min_severity must be an integer from 1 to 5" in out["problems"][0]
+
+
+def test_validate_policy_reports_repeated_keys():
+    text = "policy_id: a\nrules:\n  - id: x\n    severity: [4]\n    then: Proceed\n    severity: [5]\n"
+    _, out = _call("validate_policy", {"policy_yaml": text})
+    assert out == {"valid": False, "problems": ["repeated key 'severity' in rule #1 (lines 4, 6)"]}
