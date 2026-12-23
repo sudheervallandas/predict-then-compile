@@ -1,5 +1,6 @@
 """Tests for the MCP server (skipped when the optional mcp SDK is not installed)."""
 import asyncio
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -71,6 +72,54 @@ def test_invalid_record_is_refused_with_reason():
     assert set(out) == {"policy_id", "intervention", "proceed", "error"}
     assert out["policy_id"] == "illustrative-v1"
     assert out["proceed"] is False and out["intervention"] is None and "severity" in out["error"].lower()
+
+
+def test_json_policy_file_is_loaded(tmp_path):
+    policy = yaml.safe_load(Path(p.DEFAULT_POLICY_PATH).read_text(encoding="utf-8"))
+    policy["policy_id"] = "my-json-policy"
+    path = tmp_path / "policy.json"
+    path.write_text(json.dumps(policy), encoding="utf-8")
+    _, out = _call("check_action", RECORD, str(path))
+    assert out["policy_id"] == "my-json-policy"
+    assert out["intervention"] == p.PolicyCompiler.from_file(path).compile(**RECORD).intervention
+
+
+@pytest.fixture(params=["predict_then_compile/mcp_server.py", "examples/mcp-server/ptc_mcp_server.py"])
+def load_policy(request, monkeypatch):
+    """The ``_policy()`` of the packaged server and of the standalone example."""
+    path = Path(__file__).resolve().parent.parent / request.param
+    package = "predict_then_compile." if request.param.startswith("predict") else ""
+    spec = importlib.util.spec_from_file_location(package + "_server_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    def load(name):
+        monkeypatch.setenv("PTC_POLICY", str(name))
+        return module._policy()
+
+    return load
+
+
+@pytest.mark.parametrize("suffix", [".yaml", ".yml", ".json"])
+def test_policy_file_suffixes(load_policy, tmp_path, suffix):
+    path = tmp_path / f"policy{suffix}"
+    path.write_text('{"policy_id": "mine", "rules": []}', encoding="utf-8")  # valid JSON and YAML
+    assert load_policy(path).policy_id == "mine"
+
+
+def test_json_policy_file_is_validated_strictly(load_policy, tmp_path):
+    path = tmp_path / "typo.json"
+    path.write_text('{"policy_id": "mine", "ruels": []}', encoding="utf-8")
+    with pytest.raises(ValueError, match="unknown top-level key 'ruels'"):
+        load_policy(path)
+
+
+def test_missing_json_policy_file_and_unknown_name(load_policy, tmp_path):
+    with pytest.raises(FileNotFoundError, match="missing.json"):
+        load_policy(tmp_path / "missing.json")
+    assert load_policy("enterprise-strict-demo").policy_id == p.load_bundled_policy("enterprise-strict-demo").policy_id
+    with pytest.raises(ValueError, match="Unknown bundled policy 'nope'"):
+        load_policy("nope")
 
 
 def test_validate_policy_flags_typo_and_accepts_good():
