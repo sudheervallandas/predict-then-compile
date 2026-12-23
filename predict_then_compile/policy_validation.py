@@ -16,7 +16,9 @@ its author wrote:
   which silently drops the setting: the stated priority is replaced by the
   built-in order, or a rule loses its severity condition and fires at every level;
 * duplicate rule ids, which make audit trails ambiguous;
-* unknown speech acts in the speech-act gate.
+* unknown speech acts in the speech-act gate;
+* a ``residual_min_severity`` that is not an integer from 1 to 5, which crashes
+  or silently changes when the speech-act gate lets a refusal through.
 
 Every problem is collected and reported together in one ``ValueError``.
 """
@@ -94,6 +96,13 @@ def strict_problems(policy: dict[str, Any]) -> list[str]:
             for act in safe_acts or []:
                 if act not in SPEECH_ACTS:
                     problems.append(f"unknown speech act {act!r} in speech_act_gate.safe_acts")
+        min_severity = gate.get("residual_min_severity")
+        if min_severity is not None and (
+            not isinstance(min_severity, int) or isinstance(min_severity, bool) or min_severity not in SEVERITIES
+        ):
+            problems.append(
+                f"speech_act_gate.residual_min_severity must be an integer from 1 to 5, got {min_severity!r}"
+            )
     seen_ids: set[Any] = set()
     for index, rule in enumerate(policy.get("rules") or []):
         if not isinstance(rule, dict):

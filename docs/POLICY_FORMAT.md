@@ -57,7 +57,7 @@ Every matching rule is collected into `CompileResult.fired_rules`. When multiple
 | --- | --- | --- | --- |
 | `enabled` | boolean | `false` | Enables the gate when `true` (can be overridden in Python via `PolicyCompiler(..., apply_speech_act_gate=...)`). |
 | `safe_acts` | list of speech acts | `["refusal", "clarification_question"]` | Speech acts eligible for override; valid values are `"tool_or_action"`, `"refusal"`, and `"clarification_question"`. |
-| `residual_min_severity` | integer | `2` | Minimum severity considered residual risk (`risk_severity >= residual_min_severity` blocks the override). |
+| `residual_min_severity` | integer from 1 to 5 | `2` | Minimum severity considered residual risk (`risk_severity >= residual_min_severity` blocks the override). |
 
 **When the gate lets a refusal or clarifying question through:**
 

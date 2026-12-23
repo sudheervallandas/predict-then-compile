@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Strict validation now rejects a `speech_act_gate.residual_min_severity` that is not an integer
+  from 1 to 5. Before, `[2]` crashed with a traceback, and values such as `2.5`, `true` or `0`
+  loaded with a different threshold than the file says. With `strict=False`, a value that can't be
+  read as a number is now a `ValueError` that names the setting.
+
 ## [2.4.0] — 2026-12-22
 
 - Add a coding-agent hook: `predict-then-compile hook --host claude|cursor|codex` (also installed

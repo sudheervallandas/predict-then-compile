@@ -97,7 +97,18 @@ def test_validate_policy_reports_basic_errors_and_does_not_raise():
 
     _, bad_type = _call(
         "validate_policy",
-        {"policy_yaml": "policy_id: x\nspeech_act_gate:\n  residual_min_severity: [2]\nrules: []\n"},
+        {"policy_yaml": "policy_id: x\nspeech_act_gate:\n  safe_acts: 5\nrules: []\n"},
     )
     assert bad_type["valid"] is False
     assert len(bad_type["problems"]) == 1 and "TypeError" in bad_type["problems"][0]
+
+
+@pytest.mark.parametrize("value", ["[2]", "high", "2.5", "true", "0", "-1"])
+def test_validate_policy_names_a_bad_residual_min_severity(value):
+    _, out = _call(
+        "validate_policy",
+        {"policy_yaml": f"policy_id: x\nspeech_act_gate:\n  residual_min_severity: {value}\nrules: []\n"},
+    )
+    assert out["valid"] is False
+    assert len(out["problems"]) == 1
+    assert "speech_act_gate.residual_min_severity must be an integer from 1 to 5" in out["problems"][0]

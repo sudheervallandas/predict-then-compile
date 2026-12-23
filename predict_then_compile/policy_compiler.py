@@ -201,7 +201,16 @@ class PolicyCompiler:
         else:
             self.speech_act_gate = apply_speech_act_gate
         self.safe_acts = set(gate.get("safe_acts") or ("refusal", "clarification_question"))
-        self.residual_min_severity = int(gate.get("residual_min_severity") or 2)
+        min_severity = gate.get("residual_min_severity")
+        try:
+            self.residual_min_severity = int(min_severity or 2)
+        except (TypeError, ValueError, OverflowError) as exc:
+            if not strict:
+                raise ValueError(
+                    f"speech_act_gate.residual_min_severity must be an integer, got {min_severity!r}"
+                ) from exc
+            # Never used: strict_problems() rejects the value below, with the other problems.
+            self.residual_min_severity = 2
         self._validate()
         if strict:
             problems = strict_problems(policy)

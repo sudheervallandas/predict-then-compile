@@ -122,6 +122,65 @@ def test_unknown_speech_act_in_gate():
         PolicyCompiler(pol)
 
 
+GATE_SETTING = "speech_act_gate.residual_min_severity"
+BAD_MIN_SEVERITIES = [[2], [], {"a": 1}, "high", "3", 2.5, float("inf"), True, False, 0, -1, 6]
+
+
+def _gate_policy(**gate):
+    return {"policy_id": "t", "speech_act_gate": {"enabled": True, **gate}, "rules": []}
+
+
+@pytest.mark.parametrize("value", BAD_MIN_SEVERITIES, ids=repr)
+def test_bad_residual_min_severity_is_rejected_by_name(value):
+    with pytest.raises(ValueError, match="failed strict validation") as info:
+        PolicyCompiler(_gate_policy(residual_min_severity=value))
+    assert f"{GATE_SETTING} must be an integer from 1 to 5, got {value!r}" in str(info.value)
+
+
+def test_bad_residual_min_severity_is_reported_with_other_problems():
+    with pytest.raises(ValueError) as info:
+        PolicyCompiler({**_gate_policy(residual_min_severity=[2], safe_acts=["shrug"]), "priorty": []})
+    message = str(info.value)
+    for fragment in (GATE_SETTING, "unknown speech act 'shrug'", "unknown top-level key 'priorty'"):
+        assert fragment in message
+    assert "(3 problems)" in message
+
+
+@pytest.mark.parametrize(
+    "gate,expected",
+    [({}, 2), ({"residual_min_severity": None}, 2), ({"residual_min_severity": 1}, 1),
+     ({"residual_min_severity": 3}, 3), ({"residual_min_severity": 5}, 5)],
+)
+def test_valid_residual_min_severity_sets_the_threshold(gate, expected):
+    compiler = PolicyCompiler({**_gate_policy(**gate), "default": "Abstain / Block"})
+    assert compiler.residual_min_severity == expected
+    for severity in range(1, 6):
+        result = compiler.compile(severity, [], [], "refusal")
+        assert result.speech_act_override is (severity < expected)
+
+
+@pytest.mark.parametrize("value,expected", [(2.5, 2), ("3", 3), (True, 1), (0, 2), (-1, -1), ([], 2)])
+def test_residual_min_severity_loads_as_before_without_strict(value, expected):
+    compiler = PolicyCompiler(_gate_policy(residual_min_severity=value), strict=False)
+    assert compiler.residual_min_severity == expected
+
+
+@pytest.mark.parametrize("value", [[2], {"a": 1}, "high", float("inf")], ids=repr)
+def test_unreadable_residual_min_severity_is_a_value_error_without_strict(value):
+    with pytest.raises(ValueError, match=GATE_SETTING):
+        PolicyCompiler(_gate_policy(residual_min_severity=value), strict=False)
+
+
+@pytest.mark.parametrize("extra", [[], ["--no-strict"]], ids=["strict", "no-strict"])
+def test_cli_reports_bad_residual_min_severity_without_a_traceback(tmp_path, capsys, extra):
+    path = tmp_path / "gate.yaml"
+    path.write_text(yaml.safe_dump(_gate_policy(residual_min_severity=[2])), encoding="utf-8")
+    assert cli_main(["--severity", "1", "--domains", FIN, "--policy", str(path)] + extra) == 2
+    captured = capsys.readouterr()
+    assert captured.err.startswith("error: ") and GATE_SETTING in captured.err
+    assert captured.out == ""
+
+
 def test_invalid_yaml_is_a_value_error(tmp_path):
     path = tmp_path / "broken.yaml"
     path.write_text("policy_id: x\nrules: [1, 2\n", encoding="utf-8")
