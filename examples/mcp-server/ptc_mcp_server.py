@@ -29,7 +29,7 @@ mcp = MCPServer(
 
 def _policy() -> PolicyCompiler:
     name = os.environ.get("PTC_POLICY", "illustrative-v1")
-    if name.endswith((".yaml", ".yml")):
+    if name.endswith((".yaml", ".yml", ".json")):
         return PolicyCompiler.from_file(name)  # strict validation on by default
     return load_bundled_policy(name)
 

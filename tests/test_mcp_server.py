@@ -1,6 +1,7 @@
 """Tests for the MCP server (skipped when the optional mcp SDK is not installed)."""
 import asyncio
 import json
+import runpy
 import sys
 from pathlib import Path
 
@@ -35,6 +36,24 @@ def test_tools_listed_and_decision_is_deterministic():
     assert set(names) == {"check_action", "list_taxonomy", "validate_policy"}
     assert first == second
     assert first["policy_id"] == "illustrative-v1" and first["intervention"]
+
+
+@pytest.mark.parametrize("server", ["packaged", "example"])
+def test_json_policy_path(tmp_path, monkeypatch, server):
+    if server == "packaged":
+        from predict_then_compile.mcp_server import _policy
+    else:
+        example = Path(__file__).parents[1] / "examples/mcp-server/ptc_mcp_server.py"
+        _policy = runpy.run_path(str(example))["_policy"]
+
+    policy = yaml.safe_load(Path(p.DEFAULT_POLICY_PATH).read_text(encoding="utf-8"))
+    policy["policy_id"] = "local-json"
+    path = tmp_path / "policy.json"
+    monkeypatch.setenv("PTC_POLICY", str(path))
+    with pytest.raises(FileNotFoundError):
+        _policy()
+    path.write_text(json.dumps(policy), encoding="utf-8")
+    assert _policy().policy_id == "local-json"
 
 
 def test_policy_swap_changes_decision():

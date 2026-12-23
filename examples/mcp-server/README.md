@@ -7,7 +7,7 @@ pip install -e "../../[mcp]"  # from examples/mcp-server in this checkout
 # If you copied just this folder, use: pip install "mcp>=2" predict-then-compile==2.3.0
 python test_client.py                                # starts the server over stdio and calls it
 PTC_POLICY=enterprise-strict-demo python ptc_mcp_server.py   # run it for a host (stdio)
-PTC_POLICY=./my-policy.yaml python ptc_mcp_server.py         # your own policy file
+PTC_POLICY=./my-policy.json python ptc_mcp_server.py         # .json, .yaml or .yml policy file
 ```
 
 For a valid record, `check_action` returns the same fields as `CompileResult.to_dict()` and the CLI's `--json`: `policy_id`, `version` (package version), `intervention`, `speech_act_override`, `rationale`, and `fired_rules` (each with `rule_id`, `intervention`, and `description`). MCP adds `proceed`, true only when the final intervention is `Proceed`.

@@ -23,7 +23,7 @@ Predict-then-Compile splits a guardrail into two parts. A *perception head* (any
 
 ```bash
 pip install "predict-then-compile[mcp]"      # Python 3.10+, mcp>=2
-predict-then-compile-mcp                     # stdio; PTC_POLICY=enterprise-strict-demo or a .yaml path to change policy
+predict-then-compile-mcp                     # stdio; set PTC_POLICY to a bundled name or a .yaml, .yml or .json path
 ```
 
 Tools: `check_action` (decide on a proposed action), `list_taxonomy`, `validate_policy` (lint policy text).
