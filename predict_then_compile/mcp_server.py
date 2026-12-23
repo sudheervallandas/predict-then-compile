@@ -10,7 +10,7 @@ Install and run (stdio transport)::
     pip install "predict-then-compile[mcp]"
     predict-then-compile-mcp                                # bundled illustrative-v1
     PTC_POLICY=enterprise-strict-demo predict-then-compile-mcp
-    PTC_POLICY=/path/to/my-policy.yaml predict-then-compile-mcp
+    PTC_POLICY=/path/to/my-policy.yaml predict-then-compile-mcp   # or .yml / .json
 
 Network behaviour: none. The server reads the policy file named by PTC_POLICY
 (or a bundled policy) and talks to its host over stdin/stdout only. It makes no
@@ -40,7 +40,7 @@ mcp = MCPServer(
 
 def _policy() -> PolicyCompiler:
     name = os.environ.get("PTC_POLICY", "illustrative-v1")
-    if name.endswith((".yaml", ".yml")):
+    if name.endswith((".yaml", ".yml", ".json")):
         return PolicyCompiler.from_file(name)  # strict validation is on by default
     return load_bundled_policy(name)
 
