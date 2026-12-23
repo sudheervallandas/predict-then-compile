@@ -7,7 +7,7 @@ fired. The server only decides; the host enforces.
     pip install -e "../../[mcp]"  # from examples/mcp-server in this checkout
     python ptc_mcp_server.py                      # stdio transport
     PTC_POLICY=enterprise-strict-demo python ptc_mcp_server.py
-    PTC_POLICY=/path/to/my-policy.yaml python ptc_mcp_server.py
+    PTC_POLICY=/path/to/my-policy.yaml python ptc_mcp_server.py   # or .yml / .json
 
 Written for the mcp 2.x Python SDK (`MCPServer`, formerly `FastMCP`). With
 mcp 1.x use `from mcp.server.fastmcp import FastMCP` instead.
@@ -29,7 +29,7 @@ mcp = MCPServer(
 
 def _policy() -> PolicyCompiler:
     name = os.environ.get("PTC_POLICY", "illustrative-v1")
-    if name.endswith((".yaml", ".yml")):
+    if name.endswith((".yaml", ".yml", ".json")):
         return PolicyCompiler.from_file(name)  # strict validation on by default
     return load_bundled_policy(name)
 
