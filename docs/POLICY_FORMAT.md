@@ -2,6 +2,8 @@
 
 Policies in Predict-then-Compile are YAML (or JSON) mappings validated strictly at load time by `PolicyCompiler` (see [`predict_then_compile/policy_validation.py`](../predict_then_compile/policy_validation.py) and [`predict_then_compile/policy_compiler.py`](../predict_then_compile/policy_compiler.py)). Under strict validation (`strict=True`, the default), any unknown key, unknown taxonomy label, duplicate rule ID, or invalid container type raises a `ValueError` listing every problem instead of silently producing an inert rule.
 
+A key written twice in the same mapping (for example two `severity` lines in one rule) is also rejected, in YAML and JSON files. Parsers would otherwise silently keep only the last value. The error names the key, where it is, and, for YAML, the line numbers. Repeated keys are reported before any other problem. A key that overrides one from a YAML merge (`<<: *anchor`) is allowed.
+
 ## Top-level keys
 
 Only the 9 keys in `ALLOWED_TOP_LEVEL_KEYS` are accepted under strict validation:
