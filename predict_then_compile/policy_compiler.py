@@ -28,7 +28,13 @@ from .data_utils import (
     RISK_DRIVERS,
     SpeechAct,
 )
-from .policy_validation import format_error, strict_problems, structure_problems
+from .policy_validation import (
+    format_error,
+    json_repeated_keys,
+    strict_problems,
+    structure_problems,
+    yaml_repeated_keys,
+)
 
 DEFAULT_POLICY_PATH = Path(__file__).resolve().parent / "policies" / "illustrative-v1.yaml"
 OFFICIAL_POLICY_MD = Path.cwd() / "starting-kit" / "policy.md"
@@ -159,7 +165,8 @@ class PolicyCompiler:
     ``strict=True`` (the default since 2.1.0) also rejects policy files that
     older versions accepted although they behave differently from what they
     say: unknown label names, out-of-range or non-list severities, bare strings
-    where a list is required, misspelled keys, duplicate rule ids. See
+    where a list is required, misspelled keys, duplicate rule ids, and (when
+    loading a file) a key written twice in the same mapping. See
     :mod:`predict_then_compile.policy_validation`. Pass ``strict=False`` to keep
     the 2.0.x behaviour for a legacy file.
 
@@ -223,8 +230,9 @@ class PolicyCompiler:
         if path.suffix.lower() in {".md", ".txt"}:
             return cls.from_policy_md(path, **kwargs)
         text = path.read_text(encoding="utf-8")
+        is_yaml = path.suffix.lower() in {".yaml", ".yml"}
         try:
-            if path.suffix.lower() in {".yaml", ".yml"}:
+            if is_yaml:
                 policy = yaml.safe_load(text)
             else:
                 policy = json.loads(text)
@@ -232,6 +240,10 @@ class PolicyCompiler:
             raise ValueError(f"Policy file {path} is not valid YAML/JSON: {exc}") from exc
         if not isinstance(policy, dict):
             raise ValueError(f"Policy file {path} must contain a mapping")
+        if kwargs.get("strict", True):
+            problems = yaml_repeated_keys(text) if is_yaml else json_repeated_keys(text)
+            if problems:
+                raise ValueError(format_error(str(policy.get("policy_id") or "unnamed"), problems))
         return cls(policy, **kwargs)
 
     @classmethod

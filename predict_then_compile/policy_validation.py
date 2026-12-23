@@ -15,17 +15,23 @@ its author wrote:
 * a misspelled key at the top level (``priorty``) or in a rule (``serverity``),
   which silently drops the setting: the stated priority is replaced by the
   built-in order, or a rule loses its severity condition and fires at every level;
+* a key written twice in the same mapping, where YAML and JSON parsers silently keep
+  only the last value;
 * duplicate rule ids, which make audit trails ambiguous;
 * unknown speech acts in the speech-act gate;
 * a ``residual_min_severity`` that is not an integer from 1 to 5, which crashes
   or silently changes when the speech-act gate lets a refusal through.
 
-Every problem is collected and reported together in one ``ValueError``.
+Every problem is collected and reported together in one ``ValueError``. Repeated keys
+are reported first, on their own, because the other checks only see the last value.
 """
 
 from __future__ import annotations
 
+import json
 from typing import Any
+
+import yaml
 
 from .data_utils import HARM_DOMAINS, INTERVENTIONS, RISK_DRIVERS
 
@@ -55,6 +61,77 @@ _LABEL_FIELDS = (
     ("drivers_all", RISK_DRIVERS, "risk driver"),
     ("drivers_none", RISK_DRIVERS, "risk driver"),
 )
+
+
+def yaml_repeated_keys(text: str) -> list[str]:
+    """Keys written more than once in one mapping of a YAML text that already parses.
+
+    This looks at the parsed nodes, before ``<<`` merges are applied, so a key that
+    overrides a merged one is not reported.
+    """
+    problems: list[str] = []
+    seen_nodes: set[int] = set()
+
+    def walk(node: Any, where: str) -> None:
+        if id(node) in seen_nodes:  # an alias to a node that was already checked
+            return
+        seen_nodes.add(id(node))
+        if isinstance(node, yaml.SequenceNode):
+            for index, item in enumerate(node.value):
+                walk(item, _item_name(where, index))
+        elif isinstance(node, yaml.MappingNode):
+            lines: dict[Any, list[int]] = {}
+            for key_node, value_node in node.value:
+                key = key_node.value
+                if isinstance(key_node, yaml.ScalarNode):
+                    if key_node.tag not in ("tag:yaml.org,2002:merge", "tag:yaml.org,2002:value"):
+                        key = loader.construct_object(key_node)
+                    lines.setdefault(key, []).append(key_node.start_mark.line + 1)
+                walk(value_node, _key_name(where, key))
+            for key, found in lines.items():
+                if len(found) > 1:
+                    problems.append(f"{_repeated(key, where)} (lines {', '.join(map(str, found))})")
+
+    loader = yaml.SafeLoader(text)
+    try:
+        walk(loader.get_single_node(), "")
+    finally:
+        loader.dispose()
+    return problems
+
+
+def json_repeated_keys(text: str) -> list[str]:
+    """Keys written more than once in one object of a JSON text that already parses."""
+    problems: list[str] = []
+
+    class Pairs(list):
+        """The (key, value) pairs of one JSON object, repeats included."""
+
+    def walk(value: Any, where: str) -> None:
+        if isinstance(value, Pairs):
+            counts: dict[str, int] = {}
+            for key, item in value:
+                counts[key] = counts.get(key, 0) + 1
+                walk(item, _key_name(where, key))
+            problems.extend(_repeated(key, where) for key, count in counts.items() if count > 1)
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                walk(item, _item_name(where, index))
+
+    walk(json.loads(text, object_pairs_hook=Pairs), "")
+    return problems
+
+
+def _key_name(where: str, key: Any) -> str:
+    return f"{where}.{key}" if where else str(key)
+
+
+def _item_name(where: str, index: int) -> str:
+    return f"rule #{index + 1}" if where == "rules" else f"{where}[{index}]"
+
+
+def _repeated(key: Any, where: str) -> str:
+    return f"repeated key {key!r} {'in ' + where if where else 'at the top level'}"
 
 
 def structure_problems(policy: dict[str, Any]) -> list[str]:

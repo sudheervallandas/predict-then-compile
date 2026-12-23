@@ -27,6 +27,7 @@ import yaml
 from mcp.server.mcpserver import MCPServer
 
 from . import HARM_DOMAINS, INTERVENTIONS, RISK_DRIVERS, PolicyCompiler, load_bundled_policy
+from .policy_validation import yaml_repeated_keys
 
 mcp = MCPServer(
     "predict-then-compile",
@@ -81,8 +82,8 @@ def list_taxonomy() -> dict:
 def validate_policy(policy_yaml: str) -> dict:
     """Lint the text of a policy file before it is deployed.
 
-    Returns valid=true, or valid=false with every problem found (misspelled keys,
-    labels outside the taxonomy, severity outside 1-5, duplicate rule ids, ...).
+    Returns valid=true, or valid=false with every problem found (misspelled or
+    repeated keys, labels outside the taxonomy, severity outside 1-5, duplicate rule ids, ...).
     The text is parsed with yaml.safe_load and is never written to disk.
     """
     try:
@@ -91,6 +92,9 @@ def validate_policy(policy_yaml: str) -> dict:
         return {"valid": False, "problems": [f"YAML parse error: {exc}"]}
     if not isinstance(data, dict):
         return {"valid": False, "problems": ["policy must be a YAML mapping"]}
+    repeated = yaml_repeated_keys(policy_yaml)
+    if repeated:
+        return {"valid": False, "problems": repeated}
     try:
         compiler = PolicyCompiler(data, strict=True)
     except ValueError as exc:
