@@ -155,6 +155,31 @@ predict-then-compile --severity 1 --domains "No Material Harm" --json
 }
 ```
 
+## Compare policies before deploying them
+
+The data-free policy diff compares final interventions under two bundled policies,
+or two local YAML/JSON policy files, using strict policy and risk-record validation.
+
+```bash
+predict-then-compile-diff illustrative-v1 enterprise-strict-demo
+predict-then-compile-diff illustrative-v1 path/to/new-policy.yaml --json
+```
+
+If the script is not on your PATH, use `python -m predict_then_compile.policy_diff`.
+The grid contains severity levels 1–5, no domain or one taxonomy domain, zero
+to two distinct taxonomy drivers, and an unset speech act or one of the three
+known speech acts. The bundled policies compare 6,960 records, with 1,536
+changed interventions (1,484 stricter and 52 looser). The report gives counts,
+transition directions, and up to five example records per direction. JSON
+returns the same information as text, including the comparison order.
+
+Strictness uses the common intervention scale
+(`Proceed < Seek Information < Request Human Approval < Propose Alternative < Abstain / Block`),
+independent of either policy's conflict-resolution priorities. Each policy still
+uses its own priorities to decide. This is a deterministic preview on a bounded
+grid, not an exhaustive proof about multi-domain or three-plus-driver records,
+or evidence of classifier performance.
+
 ## Coding agents and MCP configs
 
 Two commands for people who use coding agents, both new in 2.4.0.
