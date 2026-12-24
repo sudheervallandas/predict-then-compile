@@ -110,7 +110,8 @@ def test_policy_path_that_is_a_directory_exits_2_with_error_on_stderr(tmp_path, 
     assert cli_main(RECORD + ["--policy", str(tmp_path)] + extra) == 2
     captured = capsys.readouterr()
     assert captured.err.startswith("error:")
-    assert str(tmp_path) in captured.err
+    # OSError formats the filename with repr(), escaping Windows backslashes.
+    assert repr(str(tmp_path)) in captured.err
     assert captured.out == ""
 
 
