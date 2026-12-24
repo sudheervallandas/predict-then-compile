@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Add `predict-then-compile-diff` to preview stricter and looser intervention changes between
+  two strictly validated policies on a deterministic, data-free risk grid (#51).
+
 - Strict YAML/JSON policy loading and MCP `validate_policy` reject repeated mapping keys
   with their location, rather than silently keeping the last value. `strict=False` keeps
   legacy behavior (#37).
