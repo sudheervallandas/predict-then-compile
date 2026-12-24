@@ -141,3 +141,9 @@ def test_validate_policy_rejects_non_boolean_gate_enabled(value):
     assert out["valid"] is False
     assert len(out["problems"]) == 1
     assert "speech_act_gate.enabled must be a boolean" in out["problems"][0]
+
+
+def test_validate_policy_reports_duplicate_keys_over_stdio():
+    _, out = _call("validate_policy", {"policy_yaml": "policy_id: first\npolicy_id: last\nrules: []\n"})
+    assert out["valid"] is False
+    assert any("duplicate key" in problem and "policy_id" in problem for problem in out["problems"])

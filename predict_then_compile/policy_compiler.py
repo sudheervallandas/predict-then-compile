@@ -28,6 +28,7 @@ from .data_utils import (
     RISK_DRIVERS,
     SpeechAct,
 )
+from .policy_loading import DuplicatePolicyKey, load_policy_text
 from .policy_validation import format_error, strict_problems, structure_problems
 
 DEFAULT_POLICY_PATH = Path(__file__).resolve().parent / "policies" / "illustrative-v1.yaml"
@@ -224,11 +225,11 @@ class PolicyCompiler:
             return cls.from_policy_md(path, **kwargs)
         text = path.read_text(encoding="utf-8")
         try:
-            if path.suffix.lower() in {".yaml", ".yml"}:
-                policy = yaml.safe_load(text)
-            else:
-                policy = json.loads(text)
-        except (yaml.YAMLError, json.JSONDecodeError) as exc:
+            policy = load_policy_text(
+                text, json_format=path.suffix.lower() not in {".yaml", ".yml"},
+                strict=kwargs.get("strict", True),
+            )
+        except (yaml.YAMLError, json.JSONDecodeError, DuplicatePolicyKey) as exc:
             raise ValueError(f"Policy file {path} is not valid YAML/JSON: {exc}") from exc
         if not isinstance(policy, dict):
             raise ValueError(f"Policy file {path} must contain a mapping")

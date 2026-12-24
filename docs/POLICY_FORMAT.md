@@ -2,6 +2,13 @@
 
 Policies in Predict-then-Compile are YAML (or JSON) mappings validated strictly at load time by `PolicyCompiler` (see [`predict_then_compile/policy_validation.py`](../predict_then_compile/policy_validation.py) and [`predict_then_compile/policy_compiler.py`](../predict_then_compile/policy_compiler.py)). Under strict validation (`strict=True`, the default), any unknown key, unknown taxonomy label, duplicate rule ID, or invalid container type raises a `ValueError` listing every problem instead of silently producing an inert rule.
 
+Strict file loading also rejects repeated keys in any YAML or JSON mapping,
+including rules and `speech_act_gate`. The error names the key and file, with a
+YAML line/column or JSON object path. MCP `validate_policy` applies the same check
+to submitted policy text. YAML merge defaults may still be overridden explicitly.
+`strict=False` (or CLI `--no-strict`) retains the legacy last-value behavior.
+Already-created Python dictionaries cannot reveal keys their parser discarded.
+
 ## Top-level keys
 
 Only the 9 keys in `ALLOWED_TOP_LEVEL_KEYS` are accepted under strict validation:

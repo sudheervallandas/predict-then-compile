@@ -27,6 +27,7 @@ import yaml
 from mcp.server.mcpserver import MCPServer
 
 from . import HARM_DOMAINS, INTERVENTIONS, RISK_DRIVERS, PolicyCompiler, load_bundled_policy
+from .policy_loading import load_policy_text
 
 mcp = MCPServer(
     "predict-then-compile",
@@ -83,10 +84,10 @@ def validate_policy(policy_yaml: str) -> dict:
 
     Returns valid=true, or valid=false with every problem found (misspelled keys,
     labels outside the taxonomy, severity outside 1-5, duplicate rule ids, ...).
-    The text is parsed with yaml.safe_load and is never written to disk.
+    The text uses safe YAML parsing with repeated-key checks and is never written to disk.
     """
     try:
-        data = yaml.safe_load(policy_yaml)
+        data = load_policy_text(policy_yaml)
     except yaml.YAMLError as exc:
         return {"valid": False, "problems": [f"YAML parse error: {exc}"]}
     if not isinstance(data, dict):

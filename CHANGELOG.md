@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Strict YAML/JSON policy loading and MCP `validate_policy` reject repeated mapping keys
+  with their location, rather than silently keeping the last value. `strict=False` keeps
+  legacy behavior (#37).
+
 - Both MCP servers now accept `.json` file paths in `PTC_POLICY` (#34).
 - Strict validation rejects non-boolean `speech_act_gate.enabled` values, including quoted
   `"false"` and integers, instead of silently enabling the gate. Missing/null values stay off
