@@ -30,5 +30,4 @@ The packs here are demonstrations written by contributors. They are not complian
 | Pack | Policy id | Scenario |
 | --- | --- | --- |
 | [mcp-file-access.md](mcp-file-access.md) | `mcp-file-access-demo` | Agents that read, write or delete files through MCP tools |
-
 | [sql-agent.md](sql-agent.md) | `sql-agent-demo` | AI agents that query and modify SQL databases |
