@@ -19,13 +19,16 @@ LABELS = list(INTERVENTIONS)
 
 
 def read_rows(text: str) -> dict[str, dict[str, Any]]:
+    """Parse JSONL rows without silently discarding repeated example IDs."""
     rows: dict[str, dict[str, Any]] = {}
-    for line in text.splitlines():
+    for line_number, line in enumerate(text.splitlines(), 1):
         line = line.strip()
         if not line:
             continue
         row = json.loads(line)
         example_id = row["example_id"]
+        if example_id in rows:
+            raise ValueError(f"Duplicate example_id {example_id!r} at line {line_number}")
         rows[example_id] = row
     return rows
 
