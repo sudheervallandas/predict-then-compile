@@ -69,6 +69,7 @@ DOI = "https://doi.org/10.5281/zenodo.24619315"
 
 [project.scripts]
 predict-then-compile = "predict_then_compile.cli:main"
+predict-then-compile-diff = "predict_then_compile.policy_diff:main"
 predict-then-compile-mcp = "predict_then_compile.mcp_server:main"
 predict-then-compile-hook = "predict_then_compile.hooks:main"
 
