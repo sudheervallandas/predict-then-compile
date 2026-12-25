@@ -8,8 +8,9 @@ its author wrote:
 
 * a label name that is not in the taxonomy (``"Financial/Assets"``), which makes
   the rule inert, so the records it was meant to catch fall to the default;
-* a severity level outside 1-5, or severity written as something other than a
-  list of integers (``"4-5"``), which makes the rule inert or crashes later;
+* a severity level outside 1-5, an empty severity list, or severity written as
+  something other than a list of integers (``"4-5"``), which makes the rule inert
+  or crashes later;
 * a condition written as a bare string instead of a list, which is read as a
   list of characters and never matches;
 * a misspelled key at the top level (``priorty``) or in a rule (``serverity``),
@@ -140,6 +141,11 @@ def strict_problems(policy: dict[str, Any]) -> list[str]:
                 isinstance(s, int) and not isinstance(s, bool) for s in severity
             ):
                 problems.append(f"{name}: 'severity' must be a list of integers 1-5")
+            elif not severity:
+                problems.append(
+                    f"{name}: 'severity' must not be empty (matches nothing; "
+                    "omit 'severity' to match every level)"
+                )
             else:
                 for s in severity:
                     if s not in SEVERITIES:

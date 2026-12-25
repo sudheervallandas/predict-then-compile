@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Strict validation rejects `severity: []` because the rule can never match. Omit
+  `severity` to match every level; `strict=False` retains legacy behavior (#58).
+
 - Add `predict-then-compile-diff` to preview stricter and looser intervention changes between
   two strictly validated policies on a deterministic, data-free risk grid (#51).
 
