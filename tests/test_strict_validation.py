@@ -257,3 +257,41 @@ def test_cli_rejects_quoted_false_unless_no_strict(tmp_path, capsys):
     assert "speech_act_gate.enabled" in captured.err
     assert cli_main(args + ["--no-strict"]) == 0
     assert json.loads(capsys.readouterr().out)["intervention"] == "Proceed"
+
+
+@pytest.mark.parametrize("bad_id", [["r"], {"a": 1}, 3, 1.5, True])
+def test_non_string_rule_id_is_a_strict_problem(bad_id):
+    pol = {"policy_id": "t", "default": "Proceed",
+           "rules": [{"id": bad_id, "domains": [FIN], "then": "Proceed"}]}
+    with pytest.raises(ValueError) as info:
+        PolicyCompiler(pol)
+    message = str(info.value)
+    assert "rule #1: 'id' must be a string" in message
+    assert "unhashable" not in message
+    # Legacy loading is unchanged.
+    assert PolicyCompiler(copy.deepcopy(pol), strict=False).policy_id == "t"
+
+
+def test_non_string_rule_id_is_reported_with_other_problems():
+    pol = {"policy_id": "t", "default": "Proceed", "rules": [
+        {"id": ["r"], "domains": ["Financial/Assets"], "then": "Proceed"},
+        {"id": None, "domains": [FIN], "then": "Proceed"},
+        {"domains": [FIN], "then": "Proceed"},
+    ]}
+    with pytest.raises(ValueError) as info:
+        PolicyCompiler(pol)
+    message = str(info.value)
+    assert "'id' must be a string" in message
+    assert "unknown harm domain 'Financial/Assets'" in message
+    assert "(2 problems)" in message
+
+
+def test_cli_bad_rule_id_exits_2_without_traceback(tmp_path, capsys):
+    path = tmp_path / "idlist.yaml"
+    path.write_text("policy_id: t\ndefault: Proceed\nrules:\n  - id: [r]\n    then: Proceed\n",
+                    encoding="utf-8")
+    args = ["--policy", str(path), "--severity", "2", "--domains", FIN]
+    assert cli_main(args) == 2
+    captured = capsys.readouterr()
+    assert "'id' must be a string" in captured.err
+    assert "Traceback" not in captured.err

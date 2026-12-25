@@ -113,8 +113,12 @@ def strict_problems(policy: dict[str, Any]) -> list[str]:
         if not isinstance(rule, dict):
             continue
         rid = rule.get("id")
-        name = f"rule {rid!r}" if rid is not None else f"rule #{index + 1}"
-        if rid is not None:
+        name = f"rule {rid!r}" if isinstance(rid, str) else f"rule #{index + 1}"
+        if rid is not None and not isinstance(rid, str):
+            problems.append(
+                f"{name}: 'id' must be a string, got {type(rid).__name__} {rid!r}"
+            )
+        elif rid is not None:
             if rid in seen_ids:
                 problems.append(f"duplicate rule id {rid!r}")
             seen_ids.add(rid)

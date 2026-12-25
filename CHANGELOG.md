@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Strict validation now rejects a rule `id` that is present, non-null and not a string
+  (list, mapping, integer, float or boolean) as a named problem, instead of crashing
+  with `TypeError: unhashable type` or loading an odd audit-trail name. Missing/null
+  ids still mean "unnamed" and `strict=False` is unchanged (#61).
+
 - Add `--records PATH` to compile a JSON list of risk records in one CLI call, returning
   the audit payloads in input order with optional IDs. Invalid records report their index
   and ID and produce no partial output (#52).
