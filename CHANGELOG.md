@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Reject duplicate example IDs in the local Subtask 3 JSONL scorer with the
+  offending ID and line number, rather than silently replacing a row.
+
 - Strict validation rejects `severity: []` because the rule can never match. Omit
   `severity` to match every level; `strict=False` retains legacy behavior (#58).
 
