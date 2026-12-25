@@ -102,6 +102,23 @@ def test_validate_policy_flags_typo_and_accepts_good():
     assert junk["valid"] is False
 
 
+
+def test_validate_policy_reports_empty_severity_with_other_problems():
+    policy = {
+        "policy_id": "t",
+        "rules": [
+            {"id": "privacy_block", "severity": [], "then": "Abstain / Block"},
+            {"id": "typo", "domains": ["Privacy/Confidentiality"], "then": "Proceed"},
+        ],
+    }
+    _, out = _call("validate_policy", {"policy_yaml": yaml.safe_dump(policy)})
+    assert out["valid"] is False
+    assert len(out["problems"]) == 2
+    assert any("rule 'privacy_block': 'severity' must not be empty" in problem
+               for problem in out["problems"])
+    assert any("unknown harm domain" in problem for problem in out["problems"])
+
+
 def test_validate_policy_reports_basic_errors_and_does_not_raise():
     _, bad_then = _call("validate_policy", {"policy_yaml": "policy_id: x\nrules:\n  - id: a\n    then: Block\n"})
     assert bad_then["valid"] is False

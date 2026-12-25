@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Strict validation rejects `severity: []` because the rule can never match. Omit
+  `severity` to match every level; `strict=False` retains legacy behavior (#58).
+
 - Add `--records PATH` to compile a JSON list of risk records in one CLI call, returning
   the audit payloads in input order with optional IDs. Invalid records report their index
   and ID and produce no partial output (#52).

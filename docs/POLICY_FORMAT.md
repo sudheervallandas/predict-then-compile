@@ -39,7 +39,7 @@ Each item in `rules` is a mapping using only the 8 keys in `ALLOWED_RULE_KEYS`:
 | `id` | string | Recommended | Unique rule identifier reported in `fired_rules` and `rationale` (defaults to `"unnamed"` if omitted; duplicates fail strict validation). |
 | `description` | string | No | Human-readable summary copied into `FiredRule.description` (defaults to `""`). |
 | `domains` | list of harm domains | No | Matches if **any** listed label appears in the record's `risk_domains` (omit or leave empty to match any domain). |
-| `severity` | list of ints (`1`–`5`) | No | Matches if `risk_severity` is in the list (omit to match any severity; booleans and strings are rejected). |
+| `severity` | non-empty list of ints (`1`–`5`) | No | Matches if `risk_severity` is in the list (omit to match any severity; empty lists, booleans, and strings are rejected in strict mode). |
 | `drivers_any` | list of risk drivers | No | Matches if **at least one** listed driver appears in `risk_drivers`. |
 | `drivers_all` | list of risk drivers | No | Matches if **every** listed driver appears in `risk_drivers`. |
 | `drivers_none` | list of risk drivers | No | Matches if **none** of the listed drivers appears in `risk_drivers`. |
@@ -47,7 +47,7 @@ Each item in `rules` is a mapping using only the 8 keys in `ALLOWED_RULE_KEYS`:
 
 ### How conditions combine
 
-A rule matches a risk record **only when every condition it sets is satisfied** (logical `AND` across fields). Any condition field you omit (or set to an empty list, except `severity`, where omitting matches all levels and `severity: []` matches nothing) imposes no constraint:
+A rule matches a risk record **only when every condition it sets is satisfied** (logical `AND` across fields). Omitting a condition imposes no constraint. Empty domains and driver lists also impose no constraint. Strict validation rejects `severity: []` because it matches nothing; omit `severity` to match all levels. With `strict=False` (CLI: `--no-strict`), an empty severity list still matches nothing:
 
 - Within `domains` and `drivers_any`, matching is `OR` across the labels in that list (`any(...)`).
 - Within `drivers_all`, matching requires all listed labels (`all(...)`).
