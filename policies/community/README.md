@@ -31,3 +31,4 @@ The packs here are demonstrations written by contributors. They are not complian
 | --- | --- | --- |
 | [mcp-file-access.md](mcp-file-access.md) | `mcp-file-access-demo` | Agents that read, write or delete files through MCP tools |
 | [sql-agent.md](sql-agent.md) | `sql-agent-demo` | AI agents that query and modify SQL databases |
+| [email-agent.md](email-agent.md) | `email-agent-demo` | AI agents that read, draft, send, or forward emails and messages |
