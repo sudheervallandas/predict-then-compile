@@ -100,6 +100,20 @@ def test_localhost_http_is_not_flagged():
     assert any("plain http" in n for n in notes)
 
 
+@pytest.mark.parametrize("command", ["sh", "bash", "zsh", "/bin/sh", "/usr/bin/bash", "/bin/zsh"])
+@pytest.mark.parametrize("flag", ["-c", "-lc"])
+def test_shell_command_string_is_flagged(command, flag):
+    record, notes = assess("x", {"command": command, "args": [flag, "echo hello"]})
+    assert record["risk_severity"] == 4
+    assert "starts through a shell command string" in notes
+
+
+@pytest.mark.parametrize("command, args", [("/usr/bin/python3", ["-c", "pass"]), ("/bin/sh", ["script.sh"])])
+def test_non_shell_or_script_is_not_flagged(command, args):
+    _, notes = assess("x", {"command": command, "args": args})
+    assert notes == []
+
+
 def test_latest_tag_is_flagged():
     _, notes = assess("x", {"command": "npx", "args": ["-y", "some-mcp@latest"]})
     assert any("latest on every start" in n for n in notes)
