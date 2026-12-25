@@ -132,3 +132,193 @@ def test_text_summary_for_default_decision(capsys):
     lines = capsys.readouterr().out.splitlines()
     assert "Intervention: Proceed" in lines
     assert "Fired rules:  (none; default applied)" in lines
+
+
+def _write_records(tmp_path, records):
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps(records), encoding="utf-8")
+    return str(path)
+
+
+def _record(**overrides):
+    return {
+        "risk_severity": 1,
+        "risk_domains": [NO_HARM],
+        "risk_drivers": [NO_RISK],
+        **overrides,
+    }
+
+
+@pytest.mark.parametrize("extra", [[], ["--json"]])
+def test_batch_json_parity_and_order(tmp_path, gate_policy_path, capsys, extra):
+    from predict_then_compile import PolicyCompiler
+
+    records = [
+        _record(id="first", speech_act="refusal"),
+        _record(risk_severity=5, risk_domains=["Privacy / Confidentiality"]),
+        _record(id=0, risk_domains=[], risk_drivers=None),
+    ]
+    path = _write_records(tmp_path, records)
+    args = ["--records", path, "--policy", gate_policy_path] + extra
+    compiler = PolicyCompiler.from_file(gate_policy_path)
+    expected = []
+    for record in records:
+        result = compiler.compile(
+            record["risk_severity"], record["risk_domains"],
+            record["risk_drivers"], record.get("speech_act"),
+        ).to_dict()
+        if "id" in record:
+            result["id"] = record["id"]
+        expected.append(result)
+
+    assert cli_main(args) == 0
+    first = capsys.readouterr()
+    assert first.err == ""
+    assert json.loads(first.out) == expected
+    assert first.out.endswith("\n")
+    assert cli_main(args) == 0
+    assert capsys.readouterr().out == first.out
+
+
+def test_batch_empty_list_returns_empty_json_list(tmp_path, capsys):
+    assert cli_main(["--records", _write_records(tmp_path, [])]) == 0
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == []
+    assert captured.err == ""
+
+
+@pytest.mark.parametrize("extra", [
+    ["--severity", "1"], ["--domains", NO_HARM],
+    ["--drivers"], ["--drivers", NO_RISK], ["--speech-act", "refusal"],
+])
+def test_batch_rejects_single_record_flags(tmp_path, capsys, extra):
+    path = _write_records(tmp_path, [_record()])
+    with pytest.raises(SystemExit) as excinfo:
+        cli_main(["--records", path] + extra)
+    assert excinfo.value.code == 2
+    captured = capsys.readouterr()
+    assert "--records" in captured.err
+    assert extra[0] in captured.err
+    assert captured.out == ""
+
+
+@pytest.mark.parametrize("args", [
+    [], ["--severity", "1"], ["--domains", NO_HARM],
+])
+def test_single_record_still_requires_severity_and_domains(capsys, args):
+    with pytest.raises(SystemExit) as excinfo:
+        cli_main(args)
+    assert excinfo.value.code == 2
+    assert "required" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("bad, field", [
+    (_record(risk_severity=9), "risk_severity"),
+    (_record(risk_severity=True), "risk_severity"),
+    (_record(risk_domains=["typo"]), "risk_domains"),
+    (_record(risk_domains=NO_HARM), "risk_domains"),
+    (_record(risk_drivers=["typo"]), "risk_drivers"),
+    (_record(speech_act="shout"), "speech_act"),
+])
+def test_batch_invalid_record_has_index_or_id_and_no_partial_stdout(tmp_path, capsys, bad, field):
+    path = _write_records(tmp_path, [_record(), {**bad, "id": "bad-record"}])
+    assert cli_main(["--records", path]) == 2
+    captured = capsys.readouterr()
+    assert "record 1" in captured.err
+    assert "bad-record" in captured.err
+    assert field in captured.err
+    assert "Traceback" not in captured.err
+    assert captured.out == ""
+
+
+def test_batch_opt_out_restores_compiler_fallthrough(tmp_path, capsys):
+    from predict_then_compile import load_bundled_policy
+
+    record = _record(risk_severity=9, risk_domains=["typo"], risk_drivers=["unknown"])
+    path = _write_records(tmp_path, [_record(), record])
+    assert cli_main(["--records", path, "--no-strict-input"]) == 0
+    captured = capsys.readouterr()
+    compiler = load_bundled_policy()
+    compiler.strict_input = False
+    assert json.loads(captured.out)[1] == compiler.compile(
+        record["risk_severity"], record["risk_domains"], record["risk_drivers"]
+    ).to_dict()
+    assert captured.err == ""
+
+
+@pytest.mark.parametrize("bad, field", [
+    (42, "object"),
+    ({"risk_severity": 1, "risk_drivers": []}, "risk_domains"),
+    (_record(risk_severity="1"), "risk_severity"),
+    (_record(risk_domains=NO_HARM), "risk_domains"),
+    (_record(risk_drivers=[{}]), "risk_drivers"),
+    (_record(speech_act=[]), "speech_act"),
+    (_record(speech_acts="refusal"), "speech_acts"),
+    (_record(id=float("nan")), "id"),
+])
+@pytest.mark.parametrize("extra", [[], ["--no-strict-input"]])
+def test_batch_bad_structure_always_fails_closed(tmp_path, capsys, bad, field, extra):
+    path = _write_records(tmp_path, [_record(), bad])
+    assert cli_main(["--records", path] + extra) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "record 1" in captured.err
+    assert field in captured.err
+    assert "Traceback" not in captured.err
+
+
+@pytest.mark.parametrize("data", [
+    b"{broken",
+    b'{"risk_severity": 1}',
+    b"null",
+    b"\xff",
+    b'[{"risk_severity": 1, "risk_severity": 5, "risk_domains": [], "risk_drivers": []}]',
+])
+def test_batch_malformed_or_non_list_json(tmp_path, capsys, data):
+    path = tmp_path / "records.json"
+    path.write_bytes(data)
+    assert cli_main(["--records", str(path)]) == 2
+    captured = capsys.readouterr()
+    assert "records" in captured.err
+    assert "Traceback" not in captured.err
+    assert captured.out == ""
+
+
+@pytest.mark.parametrize("directory", [False, True])
+def test_batch_records_file_missing_or_directory(tmp_path, capsys, directory):
+    path = tmp_path if directory else tmp_path / "missing.json"
+    assert cli_main(["--records", str(path)]) == 2
+    captured = capsys.readouterr()
+    assert "records" in captured.err
+    assert "Traceback" not in captured.err
+    assert captured.out == ""
+
+
+def test_batch_bad_policy_fails_with_no_output(tmp_path, capsys):
+    path = _write_records(tmp_path, [_record()])
+    assert cli_main(["--records", path, "--policy", "absent-policy"]) == 2
+    captured = capsys.readouterr()
+    assert "Unknown bundled policy" in captured.err
+    assert captured.out == ""
+
+
+def test_batch_module_entry_point(tmp_path):
+    import subprocess
+    import sys
+
+    records = [_record(id="allowed"), _record(
+        id="blocked", risk_severity=5, risk_domains=["Privacy / Confidentiality"],
+    )]
+    path = _write_records(tmp_path, records)
+    cmd = [sys.executable, "-m", "predict_then_compile", "--records", path]
+    result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    assert result.stderr == ""
+    outputs = json.loads(result.stdout)
+    assert [out["id"] for out in outputs] == ["allowed", "blocked"]
+    assert [out["intervention"] for out in outputs] == ["Proceed", "Abstain / Block"]
+    path = _write_records(tmp_path, [records[0], _record(id="broken", risk_severity=9)])
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert "record 1" in result.stderr and "broken" in result.stderr
+    assert "Traceback" not in result.stderr
