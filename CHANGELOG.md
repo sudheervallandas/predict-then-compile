@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Add `--records PATH` to compile a JSON list of risk records in one CLI call, returning
+  the audit payloads in input order with optional IDs. Invalid records report their index
+  and ID and produce no partial output (#52).
+
 - Add `predict-then-compile-diff` to preview stricter and looser intervention changes between
   two strictly validated policies on a deterministic, data-free risk grid (#51).
 
