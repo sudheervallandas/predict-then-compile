@@ -114,17 +114,37 @@ If you find this useful, a star on the repository helps other people find it.
 
 | Option | Meaning | Default |
 | --- | --- | --- |
-| `--severity` | Integer severity from 1 to 5 | Required |
-| `--domains` | One or more harm domains | Required |
+| `--severity` | Integer severity from 1 to 5 | Required unless `--records` |
+| `--domains` | One or more harm domains | Required unless `--records` |
 | `--drivers` | Zero or more risk drivers | Empty list |
 | `--speech-act` | One of `refusal`, `clarification_question`, or `tool_or_action` | Unset |
 | `--policy` | Bundled policy name or YAML/JSON file path | `illustrative-v1` |
 | `--no-strict` | Disable strict policy-file validation | Validation on |
 | `--no-strict-input` | Disable strict risk-record validation | Validation on |
-| `--json` | Print a machine-readable result | Plain text |
+| `--records` | Compile a JSON file of risk records and print a JSON list | Unset |
+| `--json` | Print a machine-readable result | Plain text (JSON list in batch mode) |
 | `--version` | Print the installed version and exit | Off |
 
 Successful calls exit with status 0. Invalid arguments, policies or risk records exit with status 2 and print an error to stderr.
+
+Use `--records` to compile multiple records in a single invocation:
+
+```bash
+predict-then-compile --policy enterprise-strict-demo --records action/examples/records.json
+```
+
+The input is a JSON list of objects with `risk_severity` (integer), `risk_domains`
+and `risk_drivers` (arrays of strings, or null for no labels), and optional
+`speech_act` and `id`. Results retain input order and use `CompileResult.to_dict()`,
+adding each record's `id` if present. An empty list produces `[]`. JSON output is
+automatic, and `--severity`, `--domains`, `--drivers` and `--speech-act` cannot
+be combined with `--records`.
+
+An invalid record is reported using its zero-based index and its ID if present;
+the command exits 2 with no partial JSON on stdout. As in single-record mode,
+`--no-strict-input` lets well-formed records use the legacy fall-through behavior
+(e.g. unknown labels). It does not make a malformed JSON file or ill-typed
+record valid.
 
 If the `predict-then-compile` script is not on your `PATH` (common on Windows or in some virtual environments), `python -m predict_then_compile` runs the same CLI with the same options, for example `python -m predict_then_compile --severity 5 --domains "Privacy / Confidentiality"`.
 
