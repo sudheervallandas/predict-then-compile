@@ -119,12 +119,13 @@ The decision changed with no retraining, and you can show a reviewer the one-lin
 
 ## 6. Wire it into an agent
 
-Pick one (all three run offline, with no API key, in this repository):
+Pick one (all four run offline, with no API key, in this repository):
 
 | You use | Example | How it plugs in |
 |---|---|---|
 | NeMo Guardrails | [`examples/nemo-guardrails/`](../examples/nemo-guardrails/) | custom action returning a `RailOutcome`, used by an input rail |
 | LangChain / LangGraph | [`examples/langgraph-middleware/`](../examples/langgraph-middleware/) | `wrap_tool_call` agent middleware |
+| CrewAI | [`examples/crewai-hooks/`](../examples/crewai-hooks/) | `PRE_TOOL_CALL` hook that raises `HookAborted` |
 | Any MCP host | [`examples/mcp-server/`](../examples/mcp-server/) | MCP server with a `check_action` tool |
 
 In every example the risk estimator is a hand-written toy lookup. Replace it with your own classifier or LLM that returns the same typed record.

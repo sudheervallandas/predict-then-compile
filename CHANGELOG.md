@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Add an offline CrewAI example, `examples/crewai-hooks/`, that gates tool calls with a
+  before-tool-call hook and blocks on errors (#59).
+
 - Add `--records PATH` to compile a JSON list of risk records in one CLI call, returning
   the audit payloads in input order with optional IDs. Invalid records report their index
   and ID and produce no partial output (#52).

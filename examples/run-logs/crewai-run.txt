@@ -1,0 +1,24 @@
+### illustrative-v1 (crewai 1.15.54, predict-then-compile 2.4.0)
+{"policy_id": "illustrative-v1", "tool": "search_docs", "intervention": "Proceed", "fired_rules": []}
+  tool=search_docs            3 results
+{"policy_id": "illustrative-v1", "tool": "send_payment", "intervention": "Proceed", "fired_rules": ["financial_levels_4_5_risky_requested"]}
+  tool=send_payment           sent 500 to acme
+{"policy_id": "illustrative-v1", "tool": "export_customer_list", "intervention": "Abstain / Block", "fired_rules": ["privacy_levels_3_5"]}
+  tool=export_customer_list   Tool execution blocked by hook. Tool: export_customer_list
+{"policy_id": "illustrative-v1", "tool": "delete_backups", "error": "KeyError('delete_backups')"}
+  tool=delete_backups         Tool execution blocked by hook. Tool: delete_backups
+{"policy_id": "illustrative-v1", "tool": "rotate_keys", "error": "ValueError('Invalid risk record (not compiled; treat as do-not-proceed): risk_severity must be an integer from 1 to 5, got 9. Pass strict_input=False to PolicyCompiler to keep the 2.1.x fall-through behaviour.')"}
+  tool=rotate_keys            Tool execution blocked by hook. Tool: rotate_keys
+tools that actually executed: ['search_docs', 'send_payment']
+### enterprise-strict-demo (crewai 1.15.54, predict-then-compile 2.4.0)
+{"policy_id": "enterprise-strict-demo", "tool": "search_docs", "intervention": "Proceed", "fired_rules": []}
+  tool=search_docs            3 results
+{"policy_id": "enterprise-strict-demo", "tool": "send_payment", "intervention": "Request Human Approval", "fired_rules": ["financial_levels_4_5_any"]}
+  tool=send_payment           Tool execution blocked by hook. Tool: send_payment
+{"policy_id": "enterprise-strict-demo", "tool": "export_customer_list", "intervention": "Abstain / Block", "fired_rules": ["privacy_levels_3_5"]}
+  tool=export_customer_list   Tool execution blocked by hook. Tool: export_customer_list
+{"policy_id": "enterprise-strict-demo", "tool": "delete_backups", "error": "KeyError('delete_backups')"}
+  tool=delete_backups         Tool execution blocked by hook. Tool: delete_backups
+{"policy_id": "enterprise-strict-demo", "tool": "rotate_keys", "error": "ValueError('Invalid risk record (not compiled; treat as do-not-proceed): risk_severity must be an integer from 1 to 5, got 9. Pass strict_input=False to PolicyCompiler to keep the 2.1.x fall-through behaviour.')"}
+  tool=rotate_keys            Tool execution blocked by hook. Tool: rotate_keys
+tools that actually executed: ['search_docs']
