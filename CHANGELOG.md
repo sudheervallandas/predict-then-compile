@@ -17,11 +17,6 @@ All notable changes to this project are documented in this file.
   the audit payloads in input order with optional IDs. Invalid records report their index
   and ID and produce no partial output (#52).
 
-- Strict validation now rejects a rule `id` that is present, non-null and not a string
-  (list, mapping, integer, float or boolean) as a named problem, instead of crashing
-  with `TypeError: unhashable type` or loading an odd audit-trail name. Missing/null
-  ids still mean "unnamed" and `strict=False` is unchanged (#61).
-
 - Add `predict-then-compile-diff` to preview stricter and looser intervention changes between
   two strictly validated policies on a deterministic, data-free risk grid (#51).
 
@@ -38,6 +33,11 @@ All notable changes to this project are documented in this file.
   loaded with a different threshold than the file says. With `strict=False`, a value that can't be
   read as a number is now a `ValueError` that names the setting.
 - Document `python -m predict_then_compile` as an equivalent of the `predict-then-compile` command, and link the `predict-then-compile-mcp` wrapper package on PyPI from the README's MCP server section.
+
+- Strict validation now rejects a rule `id` that is present, non-null and not a string
+  (list, mapping, integer, float or boolean) as a named problem, instead of crashing
+  with `TypeError: unhashable type` or loading an odd audit-trail name. Missing/null
+  ids still mean "unnamed" and `strict=False` is unchanged (#61).
 
 ## [2.4.0] — 2026-12-22
 

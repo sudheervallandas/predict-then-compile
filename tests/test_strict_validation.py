@@ -103,6 +103,63 @@ def test_all_problems_reported_together():
     assert "(5 problems)" in message
 
 
+
+def _severity_policy(**conditions):
+    return {
+        "policy_id": "severity-test",
+        "default": "Proceed",
+        "rules": [{"id": "privacy_block", **conditions, "then": "Abstain / Block"}],
+    }
+
+
+def test_empty_severity_is_reported_with_other_problems(tmp_path):
+    path = tmp_path / "empty-severity.yaml"
+    policy = _severity_policy(severity=[], domains=["Privacy/Confidentiality"])
+    path.write_text(yaml.safe_dump(policy), encoding="utf-8")
+    with pytest.raises(ValueError, match="failed strict validation") as info:
+        PolicyCompiler.from_file(path)
+    message = str(info.value)
+    assert "rule 'privacy_block': 'severity' must not be empty" in message
+    assert "omit 'severity'" in message
+    assert "unknown harm domain" in message
+    assert "(2 problems)" in message
+
+
+@pytest.mark.parametrize("conditions,blocked", [
+    ({"severity": [3, 4, 5]}, {3, 4, 5}),
+    ({}, {1, 2, 3, 4, 5}),
+    ({"domains": [], "drivers_any": [], "drivers_all": [], "drivers_none": []},
+     {1, 2, 3, 4, 5}),
+])
+def test_valid_severity_and_empty_label_conditions(conditions, blocked):
+    compiler = PolicyCompiler(_severity_policy(**conditions))
+    for level in range(1, 6):
+        result = compiler.compile(level, ["Privacy / Confidentiality"], [])
+        assert result.intervention == ("Abstain / Block" if level in blocked else "Proceed")
+
+
+def test_null_severity_still_has_type_validation_error():
+    with pytest.raises(ValueError, match="rule 'privacy_block': 'severity' must be a list of integers 1-5"):
+        PolicyCompiler(_severity_policy(severity=None))
+
+
+def test_empty_severity_opt_out_preserves_inert_rule(tmp_path, capsys):
+    path = tmp_path / "empty-severity.yaml"
+    path.write_text(yaml.safe_dump(_severity_policy(severity=[])), encoding="utf-8")
+    compiler = PolicyCompiler.from_file(path, strict=False)
+    for level in range(1, 6):
+        result = compiler.compile(level, ["Privacy / Confidentiality"], [])
+        assert result.intervention == "Proceed"
+        assert not result.fired_rules
+    args = ["--severity", "5", "--domains", "Privacy / Confidentiality", "--policy", str(path), "--json"]
+    assert cli_main(args) == 2
+    captured = capsys.readouterr()
+    assert "rule 'privacy_block': 'severity' must not be empty" in captured.err
+    assert captured.out == ""
+    assert cli_main(args + ["--no-strict"]) == 0
+    assert json.loads(capsys.readouterr().out)["intervention"] == "Proceed"
+
+
 def test_strict_flag_on_constructor():
     pol = {"policy_id": "t", "rules": [{"id": "x", "domains": ["Financial/Assets"], "then": "Proceed"}]}
     with pytest.raises(ValueError, match="unknown harm domain"):
