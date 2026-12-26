@@ -314,3 +314,40 @@ def test_cli_rejects_quoted_false_unless_no_strict(tmp_path, capsys):
     assert "speech_act_gate.enabled" in captured.err
     assert cli_main(args + ["--no-strict"]) == 0
     assert json.loads(capsys.readouterr().out)["intervention"] == "Proceed"
+
+
+UNHASHABLE_POLICY_CASES = [
+    ("default_list", {"policy_id": "t", "default": ["Proceed"], "rules": []}, ("default",)),
+    ("default_dict", {"policy_id": "t", "default": {"a": 1}, "rules": []}, ("default",)),
+    ("then_list", {"policy_id": "t", "default": "Proceed", "rules": [{"id": "r1", "then": ["Proceed"]}]}, ("then", "r1")),
+    ("then_dict", {"policy_id": "t", "default": "Proceed", "rules": [{"id": "r1", "then": {"a": 1}}]}, ("then", "r1")),
+    ("priority_list", {"policy_id": "t", "default": "Proceed", "priority": [["Proceed"]], "rules": []}, ("priority",)),
+    ("priority_dict", {"policy_id": "t", "default": "Proceed", "priority": [{"a": 1}], "rules": []}, ("priority",)),
+    ("safe_acts_list", {"policy_id": "t", "default": "Proceed", "speech_act_gate": {"enabled": True, "safe_acts": [["refusal"]]}, "rules": []}, ("speech_act_gate.safe_acts",)),
+    ("safe_acts_dict", {"policy_id": "t", "default": "Proceed", "speech_act_gate": {"enabled": True, "safe_acts": [{"a": 1}]}, "rules": []}, ("speech_act_gate.safe_acts",)),
+]
+
+
+@pytest.mark.parametrize("strict", [True, False], ids=["strict", "no-strict"])
+@pytest.mark.parametrize(
+    "case_id,policy,expected_parts",
+    UNHASHABLE_POLICY_CASES,
+    ids=[case[0] for case in UNHASHABLE_POLICY_CASES],
+)
+def test_unhashable_policy_fields_raise_value_error(strict, case_id, policy, expected_parts):
+    with pytest.raises(ValueError) as info:
+        PolicyCompiler(policy, strict=strict)
+    message = str(info.value)
+    for part in expected_parts:
+        assert part in message
+
+
+@pytest.mark.parametrize("extra", [[], ["--no-strict"]], ids=["strict", "no-strict"])
+def test_cli_reports_list_default_without_traceback(tmp_path, capsys, extra):
+    path = tmp_path / "default-list.yaml"
+    path.write_text("policy_id: t\ndefault: [Proceed]\nrules: []\n", encoding="utf-8")
+    assert cli_main(["--severity", "3", "--domains", FIN, "--policy", str(path)] + extra) == 2
+    captured = capsys.readouterr()
+    assert captured.err.startswith("error: ") and "default" in captured.err
+    assert "Traceback" not in captured.err
+    assert captured.out == ""
