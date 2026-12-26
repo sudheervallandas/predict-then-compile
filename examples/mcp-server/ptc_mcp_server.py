@@ -13,10 +13,11 @@ Written for the mcp 2.x Python SDK (`MCPServer`, formerly `FastMCP`). With
 mcp 1.x use `from mcp.server.fastmcp import FastMCP` instead.
 """
 import os
-from typing import Optional
+from typing import Optional, get_args
 
 from mcp.server.mcpserver import MCPServer
 from predict_then_compile import HARM_DOMAINS, INTERVENTIONS, RISK_DRIVERS, PolicyCompiler, load_bundled_policy
+from predict_then_compile.data_utils import SpeechAct
 
 mcp = MCPServer(
     "predict-then-compile",
@@ -58,11 +59,12 @@ def check_action(
 
 @mcp.tool()
 def list_taxonomy() -> dict:
-    """List the valid harm domains, risk drivers and interventions."""
+    """List the valid harm domains, risk drivers, interventions and speech acts."""
     return {
         "risk_domains": list(HARM_DOMAINS),
         "risk_drivers": list(RISK_DRIVERS),
         "interventions": list(INTERVENTIONS),
+        "speech_acts": list(get_args(SpeechAct)),
     }
 
 

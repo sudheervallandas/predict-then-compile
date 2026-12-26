@@ -38,6 +38,18 @@ def test_tools_listed_and_decision_is_deterministic():
     assert first["policy_id"] == "illustrative-v1" and first["intervention"]
 
 
+def test_list_taxonomy_includes_speech_acts():
+    from typing import get_args
+    from predict_then_compile.data_utils import SpeechAct
+
+    _, taxonomy = _call("list_taxonomy", {})
+    assert set(taxonomy) == {"risk_domains", "risk_drivers", "interventions", "speech_acts"}
+    assert taxonomy["risk_domains"] == list(p.HARM_DOMAINS)
+    assert taxonomy["risk_drivers"] == list(p.RISK_DRIVERS)
+    assert taxonomy["interventions"] == list(p.INTERVENTIONS)
+    assert taxonomy["speech_acts"] == list(get_args(SpeechAct))
+
+
 @pytest.mark.parametrize("server", ["packaged", "example"])
 def test_json_policy_path(tmp_path, monkeypatch, server):
     if server == "packaged":
