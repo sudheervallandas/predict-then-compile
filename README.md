@@ -11,6 +11,50 @@
 
 **Guardrail decisions for AI agents that you can audit, explain, and change by editing a YAML file, without retraining a model.**
 
+It compiles a YAML policy into a deterministic check on each tool call an AI agent proposes. Every decision comes back with the rules that fired, in microseconds, with no LLM judge in the loop, so there is no extra model call and no judge that answers differently on a rerun.
+
+![predict-then-compile terminal demo](docs/assets/demo.gif)
+
+The recording shows the bundled `coding-agent-starter` policy (comment lines hidden) and six tool calls checked with the same rule table the [coding-agent hook](#coding-agents-and-mcp-configs) uses. Timings are the median of 1,000 in-process checks per call on one Linux machine. `ALLOW` means the policy returned `Proceed`, so the hook stays quiet and the agent's own permission prompt still applies. `ASK` means `Request Human Approval`.
+
+### Deterministic policy vs. an LLM judge
+
+| | LLM-as-judge or prompt guardrail | Predict-then-Compile |
+|---|---|---|
+| Same input tomorrow | Usually, not guaranteed | Always, for the same record and policy version |
+| Why was this blocked? | A label, a score, or the judge's explanation | The rule ids that fired, plus a short rationale |
+| Extra cost per call | A model call, if the judge is a separate request | None; the decision step is local Python |
+| Changing the policy | Edit the prompt or judge instructions, then re-test | Edit the YAML, then diff the two versions |
+| Where it falls short | Cost, latency, and answers that can shift | It only sees the typed risk record it is given. It does not read intent, and the hook's pattern table is small (a `DROP TABLE` inside `psql`, for example, passes through today) |
+
+The two work together: a classifier or LLM judge can be the perception head that writes the risk record, and the compiler turns that record into a decision you can audit. More detail is in [How it compares](#how-it-compares).
+
+### 30-second quickstart
+
+```bash
+pip install predict-then-compile
+
+echo '{"tool_name": "Bash", "tool_input": {"command": "rm -rf build"}}' \
+  | predict-then-compile hook --host claude --explain
+```
+
+```json
+{
+  "tool": "Bash",
+  "record": {
+    "risk_severity": 5,
+    "risk_domains": ["Security / System Integrity"],
+    "risk_drivers": ["Execution / Action Hazard"]
+  },
+  "matched": ["destructive delete or disk write"],
+  "policy_id": "coding-agent-starter",
+  "intervention": "Abstain / Block",
+  "fired_rules": ["destructive_severity_5"]
+}
+```
+
+Swap in `ls -la src` and the intervention is `Proceed` with no fired rules. `git push --force origin main` comes back as `Request Human Approval`. Without `--explain`, the hook prints the deny or ask response Claude Code, Cursor or Codex expects, and prints nothing on `Proceed`.
+
 [![Terminal session: a prompt-injected send_email call is blocked and the rules that fired are listed](docs/images/terminal-demo.svg)](https://sudheervallandas.github.io/predict-then-compile/)
 
 Try it in the browser, no install: **[playground](https://sudheervallandas.github.io/predict-then-compile/)**. Pick a tool call, edit the YAML policy, and see the decision and the rules that fired. There is also a [Try to bypass it](https://sudheervallandas.github.io/predict-then-compile/#break) tab if you want to look for gaps.
