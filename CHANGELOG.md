@@ -4,6 +4,7 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Reject duplicate JSON keys, missing required fields and unknown fields in GitHub Action records (#77).
 - Expose `predict-then-compile diff` as a CLI subcommand alongside `predict-then-compile-diff` (#75).
 
 - Both MCP servers now include `speech_acts` in `list_taxonomy` so clients can
