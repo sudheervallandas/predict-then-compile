@@ -17,7 +17,7 @@ The point is to catch policy changes that quietly flip a decision. If someone ed
       Seek Information
 ```
 
-A records file holds one record or a list:
+A records file holds one record or a list. Each record requires `risk_severity`, `risk_domains` and `risk_drivers`. Use `null` or `[]` for either label list when there are no labels. Only `id` and `speech_act` are optional. Duplicate keys, missing required fields and unknown fields cause exit code 2 even with `fail: false`.
 
 ```json
 [

@@ -11,6 +11,21 @@ from pathlib import Path
 
 from predict_then_compile import PolicyCompiler, load_bundled_policy
 
+try:
+    from predict_then_compile.policy_loading import load_policy_text
+except ModuleNotFoundError as exc:
+    if exc.name != "predict_then_compile.policy_loading":
+        raise
+    # The action pins 2.3.0, which predates the duplicate-aware loader.
+    # Use the loader shipped alongside the action, not the caller's workspace.
+    import runpy
+
+    loader = Path(__file__).resolve().parents[1] / "predict_then_compile" / "policy_loading.py"
+    load_policy_text = runpy.run_path(str(loader))["load_policy_text"]
+
+REQUIRED_FIELDS = ("risk_severity", "risk_domains", "risk_drivers")
+ALLOWED_FIELDS = {*REQUIRED_FIELDS, "speech_act", "id"}
+
 
 def gh_escape(text):
     return str(text).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
@@ -51,9 +66,9 @@ def main():
     if not Path(records_path).is_file():
         bail(f"records file not found: {records_path}")
     try:
-        data = json.loads(Path(records_path).read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        bail(f"{records_path} is not valid JSON: {exc}")
+        data = load_policy_text(Path(records_path).read_text(encoding="utf-8"), json_format=True)
+    except (ValueError, OSError, RecursionError) as exc:
+        bail(f"could not read records file {records_path!r}: {exc}")
     records = data if isinstance(data, list) else [data]
     if not records or not all(isinstance(r, dict) for r in records):
         bail("records must be a JSON object or a non-empty list of objects")
@@ -71,11 +86,20 @@ def main():
     results, rows, blocked = [], [], 0
     for i, rec in enumerate(records):
         label = str(rec.get("id", f"record {i}"))
+        missing = [key for key in REQUIRED_FIELDS if key not in rec]
+        unknown = sorted(set(rec) - ALLOWED_FIELDS)
+        problems = []
+        if missing:
+            problems.append("missing required fields: " + ", ".join(missing))
+        if unknown:
+            problems.append("unknown fields: " + ", ".join(unknown))
+        if problems:
+            bail(f"{label}: " + "; ".join(problems))
         try:
             result = policy.compile(
-                rec.get("risk_severity"),
-                rec.get("risk_domains", []),
-                rec.get("risk_drivers", []),
+                rec["risk_severity"],
+                rec["risk_domains"],
+                rec["risk_drivers"],
                 rec.get("speech_act"),
             )
         except (ValueError, TypeError) as exc:
