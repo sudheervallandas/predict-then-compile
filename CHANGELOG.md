@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Add an offline CrewAI example, `examples/crewai-hooks/`, that gates tool calls with a
+  before-tool-call hook and blocks on errors (#59).
+
 - `audit-mcp` now flags shell command strings passed with `-c` or `-lc` even when
   the shell is specified by path, such as `/bin/sh` or `/usr/bin/bash` (#68).
 
