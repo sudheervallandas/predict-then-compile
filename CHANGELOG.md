@@ -10,6 +10,9 @@ All notable changes to this project are documented in this file.
 - `audit-mcp` now flags shell command strings passed with `-c` or `-lc` even when
   the shell is specified by path, such as `/bin/sh` or `/usr/bin/bash` (#68).
 
+- Add a community policy pack for customer support agents with ticket, order,
+  refund and account scenarios (#67).
+
 - Strict validation rejects `severity: []` because the rule can never match. Omit
   `severity` to match every level; `strict=False` retains legacy behavior (#58).
 
