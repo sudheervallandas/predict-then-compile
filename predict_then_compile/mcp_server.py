@@ -21,12 +21,12 @@ Requires the mcp 2.x Python SDK and Python 3.10 or newer.
 from __future__ import annotations
 
 import os
-from typing import Optional
+from typing import Optional, get_args
 
 import yaml
 from mcp.server.mcpserver import MCPServer
 
-from . import HARM_DOMAINS, INTERVENTIONS, RISK_DRIVERS, PolicyCompiler, load_bundled_policy
+from . import HARM_DOMAINS, INTERVENTIONS, RISK_DRIVERS, PolicyCompiler, SpeechAct, load_bundled_policy
 from .policy_loading import load_policy_text
 
 mcp = MCPServer(
@@ -70,11 +70,12 @@ def check_action(
 
 @mcp.tool()
 def list_taxonomy() -> dict:
-    """List the valid harm domains, risk drivers and interventions."""
+    """List the valid harm domains, risk drivers, interventions and speech acts."""
     return {
         "risk_domains": list(HARM_DOMAINS),
         "risk_drivers": list(RISK_DRIVERS),
         "interventions": list(INTERVENTIONS),
+        "speech_acts": list(get_args(SpeechAct)),
     }
 
 

@@ -72,7 +72,8 @@ def assess(name: str, s: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     env = s.get("env") if isinstance(s.get("env"), dict) else {}
     headers = s.get("headers") if isinstance(s.get("headers"), dict) else {}
 
-    if cmd in ("sh", "bash", "zsh") and any(a in ("-c", "-lc") for a in args):
+    base = Path(cmd).name
+    if base in ("sh", "bash", "zsh") and any(a in ("-c", "-lc") for a in args):
         flag(4, "Security / System Integrity", "Execution / Action Hazard", "starts through a shell command string")
     if re.search(r"(curl|wget).*\|\s*(ba)?sh", " ".join([cmd] + args)):
         flag(
@@ -81,7 +82,6 @@ def assess(name: str, s: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
             "Untrusted / Conflicting Instructions",
             "downloads and runs a remote script",
         )
-    base = Path(cmd).name
     if base in ("npx", "uvx", "pipx", "bunx", "pnpx") or cmd.endswith(" uvx"):
         packages = [a for a in args if not a.startswith("-")]
         if packages and not re.search(r"(@\d|==\d)", packages[0]) and "@latest" not in packages[0]:

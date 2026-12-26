@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Both MCP servers now include `speech_acts` in `list_taxonomy` so clients can
+  discover the accepted labels for `check_action` (#71).
+
+- `audit-mcp` now flags shell command strings passed with `-c` or `-lc` even when
+  the shell is specified by path, such as `/bin/sh` or `/usr/bin/bash` (#68).
+
 - Add a community policy pack for customer support agents with ticket, order,
   refund and account scenarios (#67).
 
