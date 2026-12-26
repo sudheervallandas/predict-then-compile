@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from predict_then_compile import HARM_DOMAINS, INTERVENTIONS, RISK_DRIVERS, load_bundled_policy
+from predict_then_compile import HARM_DOMAINS, INTERVENTIONS, RISK_DRIVERS, cli, load_bundled_policy
 from predict_then_compile.policy_diff import policy_diff, risk_grid
 
 
@@ -143,3 +143,30 @@ def test_missing_and_unknown_policies(tmp_path):
         assert result.stdout == ""
         assert "new policy" in result.stderr
         assert "Traceback" not in result.stderr
+
+
+def test_cli_subcommand_dispatch(capsys):
+    args = ("illustrative-v1", "enterprise-strict-demo")
+    assert cli.main(["diff", *args, "--json"]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert json.loads(captured.out) == policy_diff(*args)
+
+    assert cli.main(["diff", *args]) == 0
+    plain = capsys.readouterr()
+    assert plain.err == ""
+    assert "Records compared: 6,960" in plain.out
+
+
+def test_cli_help_and_diff_help(capsys):
+    with pytest.raises(SystemExit) as root_exc:
+        cli.main(["--help"])
+    assert root_exc.value.code == 0
+    assert "predict-then-compile diff" in capsys.readouterr().out
+
+    with pytest.raises(SystemExit) as diff_exc:
+        cli.main(["diff", "--help"])
+    assert diff_exc.value.code == 0
+    diff_help = capsys.readouterr().out
+    assert "old" in diff_help
+    assert "new" in diff_help
