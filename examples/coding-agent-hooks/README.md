@@ -123,7 +123,11 @@ The [policy file reference](../../docs/POLICY_FORMAT.md) explains the rule synta
 
 - The rule table matches command text, file paths and MCP tool names with simple
   patterns. It can miss commands written in an unusual way, and it can flag a
-  harmless command that happens to contain a matching word.
+  harmless command that happens to contain a matching word. Invisible characters
+  are removed and fullwidth letters folded before matching, and commands and paths
+  nested inside other arguments are checked too.
+- Tool input nested more than 32 levels deep, with more than 10,000 text values,
+  or a shell command that is not text (such as `null`) counts as unreadable input.
 - If the hook can't read its input or its policy, it asks a human in Claude Code
   and denies the call in Codex and Cursor. It denies in Cursor because unreadable
   input doesn't say which Cursor hook sent it, and `beforeReadFile` can't ask. It
