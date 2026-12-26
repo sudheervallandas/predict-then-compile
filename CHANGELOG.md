@@ -9,6 +9,15 @@ All notable changes to this project are documented in this file.
   with `TypeError: unhashable type` or loading an odd audit-trail name. Missing/null
   ids still mean "unnamed" and `strict=False` is unchanged (#61).
 
+- Both MCP servers now include `speech_acts` in `list_taxonomy` so clients can
+  discover the accepted labels for `check_action` (#71).
+
+- `audit-mcp` now flags shell command strings passed with `-c` or `-lc` even when
+  the shell is specified by path, such as `/bin/sh` or `/usr/bin/bash` (#68).
+
+- Strict validation rejects `severity: []` because the rule can never match. Omit
+  `severity` to match every level; `strict=False` retains legacy behavior (#58).
+
 - Add `--records PATH` to compile a JSON list of risk records in one CLI call, returning
   the audit payloads in input order with optional IDs. Invalid records report their index
   and ID and produce no partial output (#52).
