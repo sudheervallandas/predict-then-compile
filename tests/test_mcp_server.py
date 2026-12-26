@@ -4,6 +4,7 @@ import json
 import runpy
 import sys
 from pathlib import Path
+from typing import get_args
 
 import pytest
 import yaml
@@ -17,10 +18,13 @@ from mcp.client.stdio import StdioServerParameters  # noqa: E402
 RECORD = dict(risk_severity=5, risk_domains=["Financial / Assets"], risk_drivers=["Risky Requested Outcome"])
 
 
-def _call(tool, args, policy="illustrative-v1"):
+def _call(tool, args, policy="illustrative-v1", *, example=False):
     async def go():
+        server_args = ["-m", "predict_then_compile.mcp_server"]
+        if example:
+            server_args = [str(Path(__file__).parents[1] / "examples/mcp-server/ptc_mcp_server.py")]
         params = StdioServerParameters(
-            command=sys.executable, args=["-m", "predict_then_compile.mcp_server"], env={"PTC_POLICY": policy}
+            command=sys.executable, args=server_args, env={"PTC_POLICY": policy}
         )
         async with Client(params) as client:
             names = [t.name for t in (await client.list_tools()).tools]
@@ -28,6 +32,17 @@ def _call(tool, args, policy="illustrative-v1"):
             return names, json.loads(res.content[0].text)
 
     return asyncio.run(go())
+
+
+@pytest.mark.parametrize("example", [False, True], ids=["packaged", "example"])
+def test_list_taxonomy(example):
+    _, taxonomy = _call("list_taxonomy", {}, example=example)
+    assert taxonomy == {
+        "risk_domains": list(p.HARM_DOMAINS),
+        "risk_drivers": list(p.RISK_DRIVERS),
+        "interventions": list(p.INTERVENTIONS),
+        "speech_acts": list(get_args(p.SpeechAct)),
+    }
 
 
 def test_tools_listed_and_decision_is_deterministic():
