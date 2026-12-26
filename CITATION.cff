@@ -6,8 +6,7 @@ version: 2.4.0
 date-released: 2026-12-22
 license: Apache-2.0
 repository-code: "https://github.com/sudheervallandas/predict-then-compile"
-doi: "10.5281/zenodo.24619315"
-url: "https://doi.org/10.5281/zenodo.24619315"
+url: "https://huggingface.co/spaces/sudheervallandas/predict-then-compile"
 authors:
   - family-names: Vallandas
     given-names: Sudheer Kumar
