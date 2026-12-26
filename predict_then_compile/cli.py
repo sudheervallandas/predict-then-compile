@@ -19,8 +19,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description="Compile typed risk records into auditable interventions.",
         epilog=(
             "Subcommands: 'predict-then-compile hook' checks a coding agent's tool call "
-            "(Claude Code, Cursor, Codex) and 'predict-then-compile audit-mcp' checks an MCP client config. "
-            "Add --help after either one for its options."
+            "(Claude Code, Cursor, Codex), 'predict-then-compile audit-mcp' checks an MCP client config, "
+            "and 'predict-then-compile diff' compares two policies. "
+            "Add --help after any one for its options."
         ),
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -159,7 +160,7 @@ def _compile_records(path: Path, compiler: PolicyCompiler) -> list[dict[str, Any
     return results
 
 
-SUBCOMMANDS = ("hook", "audit-mcp")
+SUBCOMMANDS = ("hook", "audit-mcp", "diff")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -170,9 +171,13 @@ def main(argv: list[str] | None = None) -> int:
             from .hooks import main as hook_main
 
             return hook_main(argv[1:])
-        from .audit_mcp import main as audit_main
+        if argv[0] == "audit-mcp":
+            from .audit_mcp import main as audit_main
 
-        return audit_main(argv[1:])
+            return audit_main(argv[1:])
+        from .policy_diff import main as diff_main
+
+        return diff_main(argv[1:])
     args = parse_args(argv)
     try:
         compiler = _load_policy(args.policy, strict=not args.no_strict)

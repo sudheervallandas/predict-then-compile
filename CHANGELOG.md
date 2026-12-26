@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Expose `predict-then-compile diff` as a CLI subcommand alongside `predict-then-compile-diff` (#75).
+
 - Both MCP servers now include `speech_acts` in `list_taxonomy` so clients can
   discover the accepted labels for `check_action` (#71).
 
