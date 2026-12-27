@@ -59,7 +59,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--records",
         metavar="PATH",
-        help="Compile a JSON list of risk records from PATH; always print a JSON list.",
+        help="Compile a JSON list of risk records from PATH (or '-' for stdin); always print a JSON list.",
     )
     parser.add_argument("--json", action="store_true", help="Print the result as JSON.")
     args = parser.parse_args(argv)
@@ -104,15 +104,20 @@ def _record_error(exc: ValueError) -> str:
     return reason + hint + rest
 
 
-def _compile_records(path: Path, compiler: PolicyCompiler) -> list[dict[str, Any]]:
+def _compile_records(source: str | Path, compiler: PolicyCompiler) -> list[dict[str, Any]]:
     # Use the existing duplicate-aware JSON loader: repeated keys can obscure
     # the intended risk just as they can obscure the intended policy.
+    is_stdin = str(source) == "-"
     try:
-        records = load_policy_text(path.read_text(encoding="utf-8"), json_format=True)
+        raw_text = sys.stdin.read() if is_stdin else Path(source).read_text(encoding="utf-8")
+        records = load_policy_text(raw_text, json_format=True)
     except (OSError, ValueError, RecursionError) as exc:
-        raise ValueError(f"could not read records file {str(path)!r}: {exc}") from exc
+        if is_stdin:
+            raise ValueError(f"could not read records from stdin: {exc}") from exc
+        raise ValueError(f"could not read records file {str(source)!r}: {exc}") from exc
     if not isinstance(records, list):
-        raise ValueError("records file must contain a JSON list of objects")
+        target = "records input" if is_stdin else "records file"
+        raise ValueError(f"{target} must contain a JSON list of objects")
 
     results: list[dict[str, Any]] = []
     required = ("risk_severity", "risk_domains", "risk_drivers")
@@ -187,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     compiler.strict_input = not args.no_strict_input
     if args.records is not None:
         try:
-            results = _compile_records(Path(args.records), compiler)
+            results = _compile_records(args.records, compiler)
             # Finish every decision and serialization before emitting anything.
             output = json.dumps(results, indent=2, allow_nan=False)
         except ValueError as exc:

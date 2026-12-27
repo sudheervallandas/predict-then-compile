@@ -165,7 +165,7 @@ If you find this useful, a star on the repository helps other people find it.
 | `--policy` | Bundled policy name or YAML/JSON file path | `illustrative-v1` |
 | `--no-strict` | Disable strict policy-file validation | Validation on |
 | `--no-strict-input` | Disable strict risk-record validation | Validation on |
-| `--records` | Compile a JSON file of risk records and print a JSON list | Unset |
+| `--records` | Compile a JSON file of risk records (or `-` for stdin) and print a JSON list | Unset |
 | `--json` | Print a machine-readable result | Plain text (JSON list in batch mode) |
 | `--version` | Print the installed version and exit | Off |
 

@@ -1,6 +1,7 @@
 """CLI behaviour: unknown policy name, --speech-act gate, text output, bad flag value."""
 from __future__ import annotations
 
+import io
 import json
 
 from predict_then_compile import __version__
@@ -322,3 +323,27 @@ def test_batch_module_entry_point(tmp_path):
     assert result.stdout == ""
     assert "record 1" in result.stderr and "broken" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_batch_records_from_stdin(monkeypatch, capsys):
+    records = [
+        _record(id="allowed"),
+        _record(id="blocked", risk_severity=5, risk_domains=["Privacy / Confidentiality"]),
+    ]
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(records)))
+    assert cli_main(["--records", "-"]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    outputs = json.loads(captured.out)
+    assert [out["id"] for out in outputs] == ["allowed", "blocked"]
+    assert [out["intervention"] for out in outputs] == ["Proceed", "Abstain / Block"]
+
+
+@pytest.mark.parametrize("bad_input", ["{broken", '{"risk_severity": 1}'])
+def test_batch_records_from_stdin_invalid_json(monkeypatch, capsys, bad_input):
+    monkeypatch.setattr("sys.stdin", io.StringIO(bad_input))
+    assert cli_main(["--records", "-"]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "records" in captured.err
+    assert "Traceback" not in captured.err
