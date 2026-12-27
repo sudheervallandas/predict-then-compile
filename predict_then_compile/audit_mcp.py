@@ -133,6 +133,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--json", action="store_true", help="Print the result as JSON.")
     parser.add_argument(
+        "--fail-on-flagged",
+        action="store_true",
+        help="Exit with status 1 if any server gets an intervention other than Proceed.",
+    )
+    parser.add_argument(
         "--write-starter-policy",
         metavar="PATH",
         help="Save a copy of the bundled coding-agent-starter policy to PATH so you can edit it. Does not overwrite.",
@@ -193,10 +198,11 @@ def main(argv: list[str] | None = None) -> int:
             })
 
     flagged = sum(r["intervention"] != "Proceed" for r in rows)
+    exit_code = 1 if args.fail_on_flagged and flagged > 0 else 0
     if args.json:
         json.dump({"policy_id": compiler.policy_id, "servers": rows, "flagged": flagged}, sys.stdout, indent=2)
         sys.stdout.write("\n")
-        return 0
+        return exit_code
     print(f"Policy: {compiler.policy_id}   servers checked: {len(rows)}")
     if not rows:
         print("No MCP servers found in the config.")
@@ -208,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
         f"{flagged} of {len(rows)} servers need a look. "
         "Decisions are about how each server is set up, not what its tools do."
     )
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

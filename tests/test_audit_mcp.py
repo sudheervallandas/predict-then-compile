@@ -171,3 +171,43 @@ def test_write_starter_policy_then_audit(sample, tmp_path, capsys):
 def test_cli_subcommand_dispatch(sample, capsys):
     assert cli.main(["audit-mcp", sample]) == 0
     assert "servers checked: 5" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_fail_on_flagged_exits_1_when_flagged(sample, capsys, as_json):
+    args = [sample, "--fail-on-flagged"] + (["--json"] if as_json else [])
+    assert audit_main(args) == 1
+    out = capsys.readouterr().out
+    if as_json:
+        assert json.loads(out)["flagged"] == 4
+    else:
+        assert "4 of 5 servers need a look" in out
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_fail_on_flagged_exits_0_when_clean(tmp_path, capsys, as_json):
+    path = tmp_path / "clean.mcp.json"
+    path.write_text(
+        json.dumps({"mcpServers": {"time": {"command": "uvx", "args": ["mcp-server-time==1.0.0"]}}}),
+        encoding="utf-8",
+    )
+    args = [str(path), "--fail-on-flagged"] + (["--json"] if as_json else [])
+    assert audit_main(args) == 0
+    out = capsys.readouterr().out
+    if as_json:
+        assert json.loads(out)["flagged"] == 0
+    else:
+        assert "0 of 1 servers need a look" in out
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_without_fail_on_flagged_exits_0_when_flagged(sample, capsys, as_json):
+    args = [sample] + (["--json"] if as_json else [])
+    assert audit_main(args) == 0
+    capsys.readouterr()
+
+
+def test_fail_on_flagged_keeps_exit_2_on_error(sample, capsys):
+    assert audit_main(["does-not-exist.json", "--fail-on-flagged"]) == 2
+    assert audit_main([sample, "--policy", "nope.yaml", "--fail-on-flagged"]) == 2
+    capsys.readouterr()

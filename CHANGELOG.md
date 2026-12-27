@@ -4,6 +4,7 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Add `--fail-on-flagged` to `audit-mcp` so CI checks exit `1` when any server is flagged (#80).
 - Reject duplicate JSON keys, missing required fields and unknown fields in GitHub Action records (#77).
 - Expose `predict-then-compile diff` as a CLI subcommand alongside `predict-then-compile-diff` (#75).
 
