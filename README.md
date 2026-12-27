@@ -225,8 +225,8 @@ The data-free policy diff compares final interventions under two bundled policie
 or two local YAML/JSON policy files, using strict policy and risk-record validation.
 
 ```bash
-predict-then-compile-diff illustrative-v1 enterprise-strict-demo
-predict-then-compile-diff illustrative-v1 path/to/new-policy.yaml --json
+predict-then-compile diff illustrative-v1 enterprise-strict-demo
+predict-then-compile diff illustrative-v1 path/to/new-policy.yaml --json
 ```
 
 If the script is not on your PATH, use `python -m predict_then_compile.policy_diff`.
