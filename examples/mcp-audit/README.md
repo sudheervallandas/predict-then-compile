@@ -39,6 +39,7 @@ Useful options:
 
 ```bash
 predict-then-compile audit-mcp .mcp.json --json                          # machine-readable output
+predict-then-compile audit-mcp .mcp.json --fail-on-flagged               # exit 1 if any server is flagged
 predict-then-compile audit-mcp .mcp.json --policy enterprise-strict-demo  # another bundled policy
 predict-then-compile audit-mcp --write-starter-policy my-policy.yaml      # copy the starter policy to edit
 predict-then-compile audit-mcp .mcp.json --policy my-policy.yaml          # then audit with your edited policy
