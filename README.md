@@ -225,11 +225,11 @@ The data-free policy diff compares final interventions under two bundled policie
 or two local YAML/JSON policy files, using strict policy and risk-record validation.
 
 ```bash
-predict-then-compile-diff illustrative-v1 enterprise-strict-demo
-predict-then-compile-diff illustrative-v1 path/to/new-policy.yaml --json
+predict-then-compile diff illustrative-v1 enterprise-strict-demo
+predict-then-compile diff illustrative-v1 path/to/new-policy.yaml --json
 ```
 
-If the script is not on your PATH, use `python -m predict_then_compile.policy_diff`.
+The legacy `predict-then-compile-diff` command and `python -m predict_then_compile.policy_diff` entry point remain supported. If the script is not on your PATH, use `python -m predict_then_compile.policy_diff`.
 The grid contains severity levels 1–5, no domain or one taxonomy domain, zero
 to two distinct taxonomy drivers, and an unset speech act or one of the three
 known speech acts. The bundled policies compare 6,960 records, with 1,536
