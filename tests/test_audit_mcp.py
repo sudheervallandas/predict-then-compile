@@ -83,7 +83,29 @@ def test_other_policy(sample, capsys):
     ],
 )
 def test_config_shapes(cfg, names):
-    assert sorted(servers_in(cfg)) == names
+    assert sorted(name for name, _, _ in servers_in(cfg)) == names
+
+
+def test_project_servers_keep_duplicate_names_and_show_their_source(tmp_path, capsys):
+    path = tmp_path / "claude.json"
+    path.write_text(json.dumps({
+        "mcpServers": {"gh": {"command": "uvx", "args": ["gh-server==1"]}},
+        "projects": {
+            "/a": {"mcpServers": {"fs": {"command": "uvx", "args": ["fs==1"]}}},
+            "/b": {"mcpServers": {"fs": {"command": "uvx", "args": ["fs==2"]}}},
+        },
+    }), encoding="utf-8")
+
+    assert audit_main([str(path), "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)["servers"]
+    assert [(row["server"], row["project"]) for row in rows] == [
+        ("gh", None), ("fs", "/a"), ("fs", "/b"),
+    ]
+
+    assert audit_main([str(path)]) == 0
+    output = capsys.readouterr().out
+    assert "- fs (/a):" in output
+    assert "- fs (/b):" in output
 
 
 def test_placeholder_secret_is_not_flagged():

@@ -4,6 +4,7 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Include every project-scoped MCP server in `audit-mcp`, preserving same-named servers and showing their project (#106).
 - Add `predict-then-compile --list-policies` to list bundled policy names without a risk record (#93).
 - Accept `--records -` to compile a JSON list of risk records from stdin (#90).
 - Show `predict-then-compile diff` in the README policy diff examples (#82).

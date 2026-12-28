@@ -34,18 +34,22 @@ BROAD_PATH = re.compile(r"^(/|~|~/|/home/[^/]+/?|/Users/[^/]+/?|[A-Za-z]:\\?)$")
 STARTER_POLICY_PATH = DEFAULT_POLICY_PATH.with_name("coding-agent-starter.yaml")
 
 
-def servers_in(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Return the server map from the config shapes used by common MCP clients."""
-    if isinstance(cfg.get("mcpServers"), dict):
-        return dict(cfg["mcpServers"])
-    if isinstance(cfg.get("servers"), dict):
-        return dict(cfg["servers"])
-    out: dict[str, Any] = {}
+def servers_in(cfg: dict[str, Any]) -> list[tuple[str, Any, str | None]]:
+    """Return top-level and project-scoped servers without merging duplicates."""
+    out: list[tuple[str, Any, str | None]] = []
+    top_level = cfg.get("mcpServers")
+    if not isinstance(top_level, dict):
+        top_level = cfg.get("servers")
+    if isinstance(top_level, dict):
+        out.extend((str(name), server, None) for name, server in top_level.items())
     projects = cfg.get("projects")
     if isinstance(projects, dict):
-        for proj in projects.values():
+        for project_path, proj in projects.items():
             if isinstance(proj, dict) and isinstance(proj.get("mcpServers"), dict):
-                out.update(proj["mcpServers"])
+                out.extend(
+                    (str(name), server, str(project_path))
+                    for name, server in proj["mcpServers"].items()
+                )
     return out
 
 
@@ -180,12 +184,13 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError) as exc:
             print(f"error: cannot read {c} ({exc})", file=sys.stderr)
             return 2
-        for name, server in servers_in(cfg).items():
+        for name, server, project in servers_in(cfg):
             record, notes = assess(str(name), server if isinstance(server, dict) else {})
             result = compiler.compile(**record, speech_act="tool_or_action")
             rows.append({
                 "config": c,
                 "server": name,
+                "project": project,
                 "record": record,
                 "notes": notes,
                 "intervention": result.intervention,
@@ -201,7 +206,8 @@ def main(argv: list[str] | None = None) -> int:
     if not rows:
         print("No MCP servers found in the config.")
     for r in rows:
-        print(f"- {r['server']}: {r['intervention']}  [rules: {', '.join(r['fired_rules']) or 'none, default'}]")
+        name = f"{r['server']} ({r['project']})" if r["project"] else r["server"]
+        print(f"- {name}: {r['intervention']}  [rules: {', '.join(r['fired_rules']) or 'none, default'}]")
         for n in r["notes"]:
             print(f"    - {n}")
     print(
