@@ -59,9 +59,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--records",
         metavar="PATH",
-        help="Compile a JSON list of risk records from PATH; always print a JSON list.",
+        help="Compile a JSON list of risk records from PATH and print a JSON list by default.",
     )
-    parser.add_argument("--json", action="store_true", help="Print the result as JSON.")
+    output_format = parser.add_mutually_exclusive_group()
+    output_format.add_argument("--json", action="store_true", help="Print the result as JSON.")
+    output_format.add_argument(
+        "--jsonl", action="store_true",
+        help="With --records, print one JSON object per line after validating the full batch.",
+    )
     args = parser.parse_args(argv)
     if args.records is not None:
         conflicting = [
@@ -73,6 +78,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         if conflicting:
             parser.error("--records cannot be combined with " + ", ".join(conflicting))
     else:
+        if args.jsonl:
+            parser.error("--jsonl requires --records")
         missing = [
             flag for flag, value in (
                 ("--severity", args.severity), ("--domains", args.domains),
@@ -189,11 +196,15 @@ def main(argv: list[str] | None = None) -> int:
         try:
             results = _compile_records(Path(args.records), compiler)
             # Finish every decision and serialization before emitting anything.
-            output = json.dumps(results, indent=2, allow_nan=False)
+            if args.jsonl:
+                output = "\n".join(json.dumps(result, allow_nan=False) for result in results)
+            else:
+                output = json.dumps(results, indent=2, allow_nan=False)
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
-        print(output)
+        if output:
+            print(output)
         return 0
     try:
         result = compiler.compile(args.severity, args.domains, args.drivers, args.speech_act)

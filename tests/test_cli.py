@@ -180,6 +180,47 @@ def test_batch_json_parity_and_order(tmp_path, gate_policy_path, capsys, extra):
     assert capsys.readouterr().out == first.out
 
 
+def test_batch_jsonl_matches_list_in_order(tmp_path, capsys):
+    records = [_record(id="first\nline"), _record(), _record(id=0, risk_severity=5)]
+    args = ["--records", _write_records(tmp_path, records)]
+    assert cli_main(args) == 0
+    expected = json.loads(capsys.readouterr().out)
+
+    assert cli_main(args + ["--jsonl"]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert captured.out.endswith("\n")
+    assert [json.loads(line) for line in captured.out.splitlines()] == expected
+
+
+def test_batch_jsonl_empty_list_prints_nothing(tmp_path, capsys):
+    assert cli_main(["--records", _write_records(tmp_path, []), "--jsonl"]) == 0
+    assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("bad", [_record(risk_severity=9), _record(id=float("nan"))])
+def test_batch_jsonl_has_no_partial_output(tmp_path, capsys, bad):
+    path = _write_records(tmp_path, [_record(), bad])
+    assert cli_main(["--records", path, "--jsonl"]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "record 1" in captured.err
+
+
+@pytest.mark.parametrize("args, flag", [
+    (["--severity", "1", "--domains", NO_HARM], "--records"),
+    (["--records", "records.json", "--json"], "--json"),
+])
+def test_jsonl_requires_records_and_a_single_output_format(capsys, args, flag):
+    with pytest.raises(SystemExit) as excinfo:
+        cli_main(args + ["--jsonl"])
+    assert excinfo.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    error = captured.err.splitlines()[-1]
+    assert "--jsonl" in error and flag in error.split()
+
+
 def test_batch_empty_list_returns_empty_json_list(tmp_path, capsys):
     assert cli_main(["--records", _write_records(tmp_path, [])]) == 0
     captured = capsys.readouterr()

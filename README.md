@@ -167,6 +167,7 @@ If you find this useful, a star on the repository helps other people find it.
 | `--no-strict-input` | Disable strict risk-record validation | Validation on |
 | `--records` | Compile a JSON file of risk records and print a JSON list | Unset |
 | `--json` | Print a machine-readable result | Plain text (JSON list in batch mode) |
+| `--jsonl` | Print one JSON object per line with `--records` | Off |
 | `--version` | Print the installed version and exit | Off |
 
 Successful calls exit with status 0. Invalid arguments, policies or risk records exit with status 2 and print an error to stderr.
@@ -180,9 +181,19 @@ predict-then-compile --policy enterprise-strict-demo --records action/examples/r
 The input is a JSON list of objects with `risk_severity` (integer), `risk_domains`
 and `risk_drivers` (arrays of strings, or null for no labels), and optional
 `speech_act` and `id`. Results retain input order and use `CompileResult.to_dict()`,
-adding each record's `id` if present. An empty list produces `[]`. JSON output is
+adding each record's `id` if present. By default an empty list produces `[]`. JSON output is
 automatic, and `--severity`, `--domains`, `--drivers` and `--speech-act` cannot
 be combined with `--records`.
+
+For JSON Lines output, add `--jsonl` to the same command:
+
+```bash
+predict-then-compile --policy enterprise-strict-demo --records action/examples/records.json --jsonl
+```
+
+The input is still a JSON list. Each result occupies one line, in input order.
+An empty list produces no output. Use `--jsonl` only with `--records` and omit
+`--json`. Both output formats validate the entire batch before printing.
 
 An invalid record is reported using its zero-based index and its ID if present;
 the command exits 2 with no partial JSON on stdout. As in single-record mode,
