@@ -74,16 +74,72 @@ def test_other_policy(sample, capsys):
 
 
 @pytest.mark.parametrize(
-    "cfg, names",
+    "cfg, expected",
     [
-        ({"mcpServers": {"a": {}}}, ["a"]),
-        ({"servers": {"b": {}}}, ["b"]),
-        ({"projects": {"/p1": {"mcpServers": {"c": {}}}, "/p2": {"mcpServers": {"d": {}}}}}, ["c", "d"]),
+        ({"mcpServers": {"a": {}}}, [("a", None)]),
+        ({"servers": {"b": {}}}, [("b", None)]),
+        ({"projects": {"/p1": {"mcpServers": {"c": {}}}, "/p2": {"mcpServers": {"d": {}}}}}, [("c", "/p1"), ("d", "/p2")]),
+        (
+            {
+                "mcpServers": {"fs": {}},
+                "projects": {
+                    "/a": {"mcpServers": {"fs": {}}},
+                    "/b": {"mcpServers": {"fs": {}}},
+                },
+            },
+            [("fs", None), ("fs", "/a"), ("fs", "/b")],
+        ),
+        (
+            {"mcpServers": {}, "projects": {"/a": {"mcpServers": {"fs": {}}}, "/bad": "ignored"}},
+            [("fs", "/a")],
+        ),
         ({"other": 1}, []),
     ],
 )
-def test_config_shapes(cfg, names):
-    assert sorted(servers_in(cfg)) == names
+def test_config_shapes(cfg, expected):
+    assert [(name, project) for name, _, project in servers_in(cfg)] == expected
+
+
+def test_claude_json_top_level_and_project_servers_kept_apart(tmp_path, capsys):
+    cfg = {
+        "mcpServers": {
+            "gh": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"]},
+        },
+        "projects": {
+            "/a": {"mcpServers": {"fs": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@1.0.0", "/"]}}},
+            "/b": {"mcpServers": {"fs": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@1.0.0", "/tmp"]}}},
+        },
+    }
+    path = tmp_path / ".claude.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+
+    assert audit_main([str(path), "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert len(data["servers"]) == 3
+    assert data["flagged"] == 2
+
+    by_key = {(r["server"], r.get("project")): r for r in data["servers"]}
+    assert "project" not in by_key[("gh", None)]
+    assert by_key[("gh", None)]["intervention"] != "Proceed"
+    assert by_key[("fs", "/a")]["project"] == "/a"
+    assert any("broad folder (/)" in n for n in by_key[("fs", "/a")]["notes"])
+    assert by_key[("fs", "/a")]["intervention"] != "Proceed"
+    assert by_key[("fs", "/b")]["project"] == "/b"
+    assert by_key[("fs", "/b")]["intervention"] == "Proceed"
+
+    assert audit_main([str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "servers checked: 3" in out
+    assert "- gh: " in out
+    assert "- fs (/a): " in out
+    assert "- fs (/b): " in out
+    assert "2 of 3 servers need a look" in out
+
+
+def test_non_project_config_omits_project_field(sample, capsys):
+    assert audit_main([sample, "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert all("project" not in r for r in data["servers"])
 
 
 def test_placeholder_secret_is_not_flagged():

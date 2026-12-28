@@ -1,6 +1,7 @@
 # Audit an MCP client config
 
 `predict-then-compile audit-mcp` reads an MCP client config, such as `.mcp.json`,
+`~/.claude.json` (both user-scoped `mcpServers` and per-project `projects.<path>.mcpServers`),
 `claude_desktop_config.json` or `~/.cursor/mcp.json`. For each server it checks
 how the server is set up and prints the decision, the rules that fired, and what
 it noticed.
