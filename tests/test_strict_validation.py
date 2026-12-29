@@ -183,6 +183,12 @@ GATE_SETTING = "speech_act_gate.residual_min_severity"
 BAD_MIN_SEVERITIES = [[2], [], {"a": 1}, "high", "3", 2.5, float("inf"), True, False, 0, -1, 6]
 
 
+def test_empty_safe_acts_cannot_silently_enable_default_acts():
+    with pytest.raises(ValueError, match="speech_act_gate.safe_acts must not be empty"):
+        PolicyCompiler(_gate_policy(safe_acts=[]))
+    assert PolicyCompiler(_gate_policy()).safe_acts == {"refusal", "clarification_question"}
+
+
 def _gate_policy(**gate):
     return {"policy_id": "t", "speech_act_gate": {"enabled": True, **gate}, "rules": []}
 
