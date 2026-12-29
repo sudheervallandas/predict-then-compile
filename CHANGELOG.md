@@ -23,6 +23,9 @@ All notable changes to this project are documented in this file.
 - Reject duplicate example IDs in the local Subtask 3 JSONL scorer with the
   offending ID and line number, rather than silently replacing a row.
 
+- Add a community policy pack for customer support agents with ticket, order,
+  refund and account scenarios (#67).
+
 - Strict validation rejects `severity: []` because the rule can never match. Omit
   `severity` to match every level; `strict=False` retains legacy behavior (#58).
 
