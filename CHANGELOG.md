@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Reject an empty `speech_act_gate.safe_acts` list in strict mode instead of silently enabling the default acts.
+
 - Add `predict-then-compile --list-policies` to list bundled policy names without a risk record (#93).
 - Accept `--records -` to compile a JSON list of risk records from stdin (#90).
 - Strict policy validation now rejects empty list and dictionary defaults instead of silently treating them as `Proceed`. Unhashable policy values produce clear validation errors, while MCP `validate_policy` preserves the existing `TypeError` behaviour for non-iterable `safe_acts` values such as `5` (#64).

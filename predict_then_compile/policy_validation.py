@@ -98,6 +98,11 @@ def strict_problems(policy: dict[str, Any]) -> list[str]:
         safe_acts = gate.get("safe_acts")
         if safe_acts is not None and not isinstance(safe_acts, list):
             problems.append("speech_act_gate.safe_acts must be a list")
+        elif safe_acts == []:
+            problems.append(
+                "speech_act_gate.safe_acts must not be empty; omit it to use the default acts "
+                "or disable the gate"
+            )
         else:
             for act in safe_acts or []:
                 if act not in SPEECH_ACTS:
