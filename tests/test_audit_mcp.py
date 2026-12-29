@@ -143,10 +143,12 @@ def test_non_project_config_omits_project_field(sample, capsys):
 
 
 def test_placeholder_secret_is_not_flagged():
-    _, notes = assess("x", {"command": "uvx", "args": ["pkg==1.0"], "env": {"API_KEY": "${API_KEY}"}})
-    assert notes == []
-    _, notes = assess("x", {"command": "uvx", "args": ["pkg==1.0"], "env": {"API_KEY": "<your key>"}})
-    assert notes == []
+    for value in ("${API_KEY}", "<your key>", "$GITHUB_TOKEN", "%GITHUB_TOKEN%", "$env:GITHUB_TOKEN"):
+        _, notes = assess("x", {"command": "uvx", "args": ["pkg==1.0"], "env": {"API_KEY": value}})
+        assert notes == [], value
+    for real_like in ("abc$TOKEN", "sk-live-example-123456"):
+        _, notes = assess("x", {"command": "uvx", "args": ["pkg==1.0"], "env": {"API_KEY": real_like}})
+        assert any("API_KEY" in n for n in notes), real_like
 
 
 def test_localhost_http_is_not_flagged():
