@@ -29,7 +29,12 @@ from .policy_compiler import DEFAULT_POLICY_PATH
 
 SECRET_KEY = re.compile(r"(token|secret|password|passwd|api[_-]?key|credential|private[_-]?key)", re.IGNORECASE)
 PLACEHOLDER = re.compile(r"^(\$\{.*\}|<.*>|\*+|x+|your[_-].*|changeme|)$", re.IGNORECASE)
-BROAD_PATH = re.compile(r"^(/|~|~/|/home/[^/]+/?|/Users/[^/]+/?|[A-Za-z]:\\?)$")
+BROAD_PATH = re.compile(
+    r"^(/|~|~[/\\]|/home/[^/]+/?|/Users/[^/]+/?|/root/?"
+    r"|\$HOME/?|\$\{HOME\}/?|%USERPROFILE%[/\\]?"
+    r"|[A-Za-z]:\\?(?:Users\\[^\\]+\\?)?"
+    r"|[A-Za-z]:/(?:Users/[^/]+/?)?)$"
+)
 
 STARTER_POLICY_PATH = DEFAULT_POLICY_PATH.with_name("coding-agent-starter.yaml")
 
