@@ -6,7 +6,7 @@ import json
 import pytest
 
 from predict_then_compile import cli
-from predict_then_compile.audit_mcp import assess, servers_in
+from predict_then_compile.audit_mcp import BROAD_PATH, assess, servers_in
 from predict_then_compile.audit_mcp import main as audit_main
 from predict_then_compile.policy_compiler import PolicyCompiler
 
@@ -171,3 +171,30 @@ def test_write_starter_policy_then_audit(sample, tmp_path, capsys):
 def test_cli_subcommand_dispatch(sample, capsys):
     assert cli.main(["audit-mcp", sample]) == 0
     assert "servers checked: 5" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "$HOME",
+        "${HOME}",
+        "$HOME/",
+        "/root",
+        "/root/",
+        "%USERPROFILE%",
+        r"%USERPROFILE%" + "\\",
+        r"C:\Users\alice",
+        r"C:\Users\alice" + "\\",
+        "C:/Users/alice",
+    ],
+)
+def test_broad_path_home_spellings(path):
+    assert BROAD_PATH.match(path)
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/home/alice/code/app", r"C:\Users\alice\repo", "$HOME/code", "/root/app", "./project"],
+)
+def test_broad_path_allows_project_folders(path):
+    assert not BROAD_PATH.match(path)
