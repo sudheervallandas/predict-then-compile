@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Add `--jsonl` to print one compact JSON object per line from a `--records` batch (#96).
+
 - `audit-mcp` now flags unpinned packages and `@latest` with `pnpm dlx` and `yarn dlx`.
 
 ## 2.5.0 - 2026-12-29
@@ -189,4 +191,3 @@ First installable release of the Predict-then-Compile compiler.
 [2.1.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v2.1.0
 [2.0.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v2.0.0
 [0.1.0]: https://github.com/sudheervallandas/predict-then-compile/releases/tag/v0.1.0
-
