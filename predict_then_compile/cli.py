@@ -63,9 +63,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--records",
         metavar="PATH",
-        help="Compile a JSON list of risk records from PATH or '-' for stdin. Output is always a JSON list.",
+        help=(
+            "Compile a JSON list of risk records from PATH or '-' for stdin. "
+            "Output is a JSON list, or one object per line with --jsonl."
+        ),
     )
     parser.add_argument("--json", action="store_true", help="Print the result as JSON.")
+    parser.add_argument(
+        "--jsonl", action="store_true",
+        help="With --records, print one compact JSON object per line instead of a JSON list.",
+    )
     if argv is None:
         argv = sys.argv[1:]
     args = parser.parse_args(argv)
@@ -83,7 +90,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ]
         if conflicting:
             parser.error("--records cannot be combined with " + ", ".join(conflicting))
+        if args.jsonl and args.json:
+            parser.error("--jsonl cannot be combined with --json")
     else:
+        if args.jsonl:
+            parser.error("--jsonl requires --records")
         missing = [
             flag for flag, value in (
                 ("--severity", args.severity), ("--domains", args.domains),
@@ -203,11 +214,18 @@ def main(argv: list[str] | None = None) -> int:
         try:
             results = _compile_records(args.records, compiler)
             # Finish every decision and serialization before emitting anything.
-            output = json.dumps(results, indent=2, allow_nan=False)
+            if args.jsonl:
+                # One object per line, in input order. Joining the whole batch
+                # first means a record that cannot be serialized prints nothing.
+                output = "\n".join(json.dumps(result, allow_nan=False) for result in results)
+            else:
+                output = json.dumps(results, indent=2, allow_nan=False)
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
-        print(output)
+        if output:
+            # An empty --jsonl batch writes no lines, not a single blank one.
+            print(output)
         return 0
     try:
         result = compiler.compile(args.severity, args.domains, args.drivers, args.speech_act)
