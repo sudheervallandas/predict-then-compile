@@ -168,6 +168,7 @@ If you find this useful, a star on the repository helps other people find it.
 | `--no-strict-input` | Disable strict risk-record validation | Validation on |
 | `--records` | Compile a JSON file of risk records, or read stdin with `-`, and print a JSON list | Unset |
 | `--json` | Print a machine-readable result | Plain text (JSON list in batch mode) |
+| `--jsonl` | With `--records`, print one compact JSON object per line instead of a JSON list | Off |
 | `--version` | Print the installed version and exit | Off |
 
 Successful calls exit with status 0. Invalid arguments, policies or risk records exit with status 2 and print an error to stderr.
@@ -183,6 +184,18 @@ Use `-` to read the same JSON list from standard input:
 ```bash
 predict-then-compile --policy enterprise-strict-demo --records - < action/examples/records.json
 ```
+
+Add `--jsonl` to either form for one compact JSON object per line, in input
+order, so log pipelines such as `jq -c`, Vector or Loki can read a batch directly:
+
+```bash
+predict-then-compile --policy enterprise-strict-demo --records action/examples/records.json --jsonl
+```
+
+The input is still a JSON list. An empty list writes no lines, `--jsonl` needs
+`--records`, and it cannot be combined with `--json`. Both output formats finish
+validating and serializing the whole batch before printing anything, so a bad
+record never leaves a partial log.
 
 The input is a JSON list of objects with `risk_severity` (integer), `risk_domains`
 and `risk_drivers` (arrays of strings, or null for no labels), and optional
